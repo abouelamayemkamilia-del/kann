@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlanFlow 24h – Pharmazie & Stex Planer</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --bg-panel: #0d1322;
+    --bg-card: #131c31;
+    --bg-hover: #1a2642;
+    --border: #1e2d4a;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --emerald: #10b981;
+    --indigo: #6366f1;
+    --rose: #f43f5e;
+    --amber: #f59e0b;
+    --hour-h: 48px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    font-size: 13px;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  .hidden { display: none !important; }
+
+  #app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Top-Leiste */
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 14px;
+    background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+  .brand-badge {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 12px; color: #fff;
+  }
+
+  .btn {
+    padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid transparent; transition: 0.15s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn-dark { background: var(--bg-card); border-color: var(--border); color: var(--text); }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-emerald { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+  .btn-blue { background: rgba(30, 58, 138, 0.45); border-color: rgba(59, 130, 246, 0.5); color: #bfdbfe; }
+  .btn-danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  .btn-ghost { color: var(--muted); padding: 4px 8px; }
+  .btn-ghost.active { background: #2563eb; color: #fff; }
+
+  .sel, .inp {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 12px; color: var(--text);
+  }
+  .sel:focus, .inp:focus { outline: none; border-color: #3b82f6; }
+
+  .pill { background: #2563eb; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+  .pill-green { background: rgba(16, 185, 129, 0.25); color: #a7f3d0; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+  .pill-purple { background: rgba(139, 92, 246, 0.25); color: #ddd6fe; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+
+  /* Live Cloud-Sync Puls-Punkt */
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block;
+  }
+  .sync-dot.live {
+    background: #10b981; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulseSync 2s infinite;
+  }
+  .sync-dot.syncing { background: #f59e0b; }
+  @keyframes pulseSync {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+
+  /* Stex-Countdown-Badges */
+  .stex-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+    background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fecdd3;
+  }
+  .stex-chip.amber {
+    background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fde68a;
+  }
+  .stex-days {
+    background: rgba(0, 0, 0, 0.45); padding: 2px 7px; border-radius: 99px;
+    font-weight: 900; color: #fff; font-size: 11px;
+  }
+
+  /* Kalender-Subbar */
+  .subbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 14px;
+    background: #090e1a; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .seg {
+    display: inline-flex; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+
+  /* Vollbild-Kalender-Container */
+  .cal-wrap {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden; width: 100%;
+  }
+  .cal-head {
+    display: grid; grid-template-columns: 56px 1fr;
+    background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cal-head-days { display: grid; }
+  .day-hd {
+    padding: 6px 4px; text-align: center; border-left: 1px solid var(--border);
+    cursor: pointer; transition: 0.12s;
+  }
+  .day-hd:hover { background: var(--bg-hover); }
+  .day-hd.today { background: rgba(37, 99, 235, 0.14); }
+  .day-hd.selected { box-shadow: inset 0 -2px 0 #10b981; }
+  .day-wd { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+  .day-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 99px; font-weight: 800; font-size: 12px; margin-top: 2px;
+  }
+  .day-hd.today .day-num { background: #2563eb; color: #fff; }
+  .day-st { font-size: 10px; color: #34d399; font-weight: 700; margin-top: 1px; }
+
+  .cal-scroll {
+    flex: 1; overflow-y: auto; overflow-x: hidden; position: relative;
+  }
+  .cal-grid {
+    display: grid; grid-template-columns: 56px 1fr;
+    height: calc(var(--hour-h) * 24); position: relative;
+  }
+  .time-col { background: #080c16; border-right: 1px solid var(--border); }
+  .time-lbl {
+    height: var(--hour-h); padding: 2px 6px 0 0; text-align: right;
+    font-size: 10px; font-weight: 700; color: #64748b;
+  }
+  .days-cols { display: grid; position: relative; }
+  .day-col {
+    position: relative; border-left: 1px solid var(--border);
+    background-image: linear-gradient(to bottom, rgba(30, 45, 74, 0.55) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(30, 45, 74, 0.22) 1px, transparent 1px);
+    background-size: 100% var(--hour-h), 100% calc(var(--hour-h) / 2);
+    user-select: none;
+  }
+  .day-col.today-col { background-color: rgba(37, 99, 235, 0.04); }
+  .day-col.selected-col { background-color: rgba(16, 185, 129, 0.04); }
+
+  /* Live-Zeitlinie */
+  .now-line {
+    position: absolute; left: 0; right: 0; height: 2px; background: #ef4444;
+    z-index: 25; pointer-events: none;
+  }
+  .now-dot {
+    position: absolute; left: -4px; top: -4px; width: 10px; height: 10px;
+    border-radius: 50%; background: #ef4444;
+  }
+
+  /* Kalender-Ereignisblöcke */
+  .ev-card {
+    position: absolute; left: 3px; right: 3px; border-radius: 7px;
+    padding: 3px 6px; font-size: 11px; overflow: hidden;
+    border-left: 3px solid #3b82f6; box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    cursor: pointer; z-index: 10; transition: transform 0.1s;
+  }
+  .ev-card:hover { z-index: 20; filter: brightness(1.12); }
+  .ev-title { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev-meta { font-size: 9.5px; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .drag-box {
+    position: absolute; left: 3px; right: 3px; border-radius: 7px;
+    background: rgba(16, 185, 129, 0.28); border: 2px dashed #10b981;
+    color: #ecfdf5; font-weight: 800; font-size: 11px; padding: 3px 6px;
+    pointer-events: none; z-index: 30;
+  }
+
+  /* Modale Fenster */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(4px); z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal {
+    background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 14px; width: 100%; max-width: 560px; max-height: 92vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  }
+  .modal.wide { max-width: 980px; }
+  .modal-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0a0f1d;
+  }
+  .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-foot {
+    padding: 10px 16px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0a0f1d;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  .box {
+    background: #090e1a; border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px;
+  }
+  .study-box {
+    background: linear-gradient(145deg, rgba(6, 78, 59, 0.6), rgba(8, 12, 21, 0.96));
+    border: 1px solid rgba(16, 185, 129, 0.55); border-radius: 12px; padding: 12px;
+  }
+  .week-box {
+    background: linear-gradient(145deg, rgba(49, 46, 129, 0.55), rgba(8, 12, 21, 0.96));
+    border: 1px solid rgba(99, 102, 241, 0.55); border-radius: 12px; padding: 12px;
+  }
+  .prog-track { width: 100%; height: 8px; background: rgba(15, 23, 42, 0.9); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #10b981); border-radius: 99px; transition: width 0.25s; }
+  .week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; align-items: end; height: 64px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(99, 102, 241, 0.25); }
+  .wbar-col { display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+  .wbar-fill { width: 100%; max-width: 24px; min-height: 3px; border-radius: 4px 4px 0 0; background: #4f46e5; transition: height 0.2s; }
+  .wbar-fill.today { background: #10b981; }
+  .wbar-lbl { font-size: 9px; font-weight: 800; color: var(--muted); }
+  .lbl { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .swatch {
+    width: 26px; height: 26px; border-radius: 8px; border: 2px solid transparent;
+    cursor: pointer; transition: 0.12s;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+  .slot-chip {
+    background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #a7f3d0; padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+  }
+  .slot-chip:hover { background: rgba(16, 185, 129, 0.28); }
+
+  .todo-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px;
+  }
+  .todo-item.pinned { border-color: rgba(245, 158, 11, 0.65); background: rgba(120, 53, 15, 0.22); }
+  .todo-item.imp { border-color: rgba(244, 63, 94, 0.6); }
+  .todo-item.done { opacity: 0.52; }
+  .todo-txt { flex: 1; font-weight: 600; word-break: break-word; }
+  .todo-item.done .todo-txt { text-decoration: line-through; }
+
+  #toast-area {
+    position: fixed; bottom: 16px; right: 16px; z-index: 200;
+    display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .toast {
+    background: #1e293b; border: 1px solid #3b82f6; color: #fff;
+    padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Obere Steuerleiste -->
+  <header class="topbar">
+    <div class="row">
+      <div class="brand">
+        <div class="brand-badge">24h</div>
+        <div>
+          <div style="line-height:1.1;">PlanFlow 24h</div>
+          <div id="live-clock-lbl" style="font-size:10px; color:#60a5fa; font-weight:700;">Lade Datum...</div>
+        </div>
+      </div>
+
+      <!-- Semester-Umschalter -->
+      <select id="sem-select" class="sel" title="Semester auswählen"></select>
+      <button type="button" class="btn btn-blue" data-action="open-sem">Semester &amp; Stundenplan</button>
+    </div>
+
+    <!-- Stex-Prüfungen & Countdowns -->
+    <div class="row" id="stex-bar"></div>
+
+    <!-- Rechte Aktions-Buttons -->
+    <div class="row">
+      <button type="button" class="btn btn-dark" data-action="open-sync">
+        <span id="hdr-sync-dot" class="sync-dot"></span>
+        <span id="hdr-sync-txt">Cloud-Sync</span>
+      </button>
+      <button type="button" class="btn btn-emerald" data-action="open-todo">
+        <span>To-Do &amp; Lern-Bilanz</span>
+        <span id="hdr-study-pill" class="pill-green">Heute: 0h 00m</span>
+        <span id="hdr-week-pill" class="pill-purple">Woche: 0h 00m</span>
+        <span id="hdr-todo-pill" class="pill">0</span>
+      </button>
+      <button type="button" class="btn btn-primary" data-action="open-new-event">+ Termin</button>
+    </div>
+  </header>
+
+  <!-- Kalender-Navigation & Tagesanzahl -->
+  <div class="subbar">
+    <div class="row">
+      <button type="button" class="btn btn-dark" data-action="nav-prev">&lt; Vorherige</button>
+      <button type="button" class="btn btn-dark" id="btn-today" data-action="nav-today">Heute</button>
+      <button type="button" class="btn btn-dark" data-action="nav-next">Nächste &gt;</button>
+      <span id="range-label" style="font-weight:800; font-size:13px; margin-left:6px;"></span>
+    </div>
+    <div class="row">
+      <span style="font-size:11px; color:var(--muted);">Tipp: Im Kalender klicken &amp; ziehen für Zeitraum</span>
+      <div class="seg" id="span-seg">
+        <button type="button" class="btn btn-ghost" data-action="set-span" data-span="1">1 Tag</button>
+        <button type="button" class="btn btn-ghost" data-action="set-span" data-span="3">3 Tage</button>
+        <button type="button" class="btn btn-ghost" data-action="set-span" data-span="5">5 Tage</button>
+        <button type="button" class="btn btn-ghost active" data-action="set-span" data-span="7">7 Tage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vollbild-24h-Kalender -->
+  <main class="cal-wrap">
+    <div class="cal-head">
+      <div style="display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:var(--muted);">24 STD</div>
+      <div class="cal-head-days" id="cal-head-days"></div>
+    </div>
+    <div class="cal-scroll" id="cal-scroll">
+      <div class="cal-grid">
+        <div class="time-col" id="time-col"></div>
+        <div class="days-cols" id="days-cols"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL A: TO-DO & TAGES-BILANZ -->
+<div id="todo-modal" class="backdrop hidden" data-backdrop="todo-modal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px; font-weight:800; color:#fff;">To-Do &amp; Lernzeit-Bilanz (Tag &amp; Woche)</div>
+        <div style="font-size:11px; color:var(--muted);">Heute &amp; diese Woche gelernt, Live-Timer, freie Zeitfenster &amp; Tagesaufgaben</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-dark" data-action="todo-day-prev">&lt;</button>
+        <input type="date" id="todo-date" class="inp">
+        <button type="button" class="btn btn-dark" data-action="todo-day-next">&gt;</button>
+        <span id="todo-rel-lbl" class="pill" style="background:#1e293b; color:#93c5fd;">Heute</span>
+        <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="todo-modal">✕ Schließen</button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="grid-2">
+        <!-- Linke Spalte: Lernzeit, Wochen-Bilanz, Timer & Freie Zeit -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="study-box">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#6ee7b7; text-transform:uppercase;">Gelernt am Tag (aus Lernterminen)</div>
+                <div id="stat-study" style="font-size:28px; font-weight:900; color:#fff; margin-top:2px;">0h 00m</div>
+              </div>
+              <div style="text-align:right; font-size:11px;">
+                <div style="color:#a7f3d0;">Freie Zeit: <strong id="stat-free" style="color:#fff;">16h 00m</strong></div>
+                <div style="color:#94a3b8; margin-top:2px;">Uni/Termine: <strong id="stat-busy" style="color:#cbd5e1;">0h 00m</strong></div>
+              </div>
+            </div>
+            <div id="study-list" style="display:flex; flex-direction:column; gap:5px; margin-top:8px;"></div>
+          </div>
+
+          <!-- Wochen-Lernzeit-Bilanz (Mo-So) -->
+          <div class="week-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-size:11px; font-weight:800; color:#a5b4fc; text-transform:uppercase;">In dieser Woche gelernt (Mo–So)</div>
+                <div id="stat-week-study" style="font-size:22px; font-weight:900; color:#fff; margin-top:2px;">0h 00m</div>
+              </div>
+              <div style="text-align:right;">
+                <label style="font-size:10px; font-weight:800; color:#c7d2fe; display:block;">Wochenziel (Std.)</label>
+                <input type="number" id="week-goal-inp" class="inp" min="1" max="100" step="1" value="20" style="width:68px; padding:3px 6px; font-size:12px; text-align:right;">
+              </div>
+            </div>
+            <div class="prog-track"><div id="week-goal-bar" class="prog-fill" style="width:0%;"></div></div>
+            <div id="week-goal-sub" style="font-size:11px; color:#c7d2fe;">0% vom Wochenziel erreicht</div>
+            <div id="week-bars" class="week-bars"></div>
+          </div>
+
+          <div class="box" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <div class="lbl" style="margin:0;">Live-Lern-Timer</div>
+                <div id="timer-display" style="font-size:20px; font-weight:900; font-variant-numeric:tabular-nums;">00:00:00</div>
+              </div>
+              <div class="row">
+                <button type="button" class="btn btn-emerald" id="timer-start-btn" data-action="timer-toggle">▶ Start</button>
+                <button type="button" class="btn btn-primary" id="timer-save-btn" data-action="timer-save" disabled>Als Lernzeit speichern</button>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+                <span class="lbl" style="margin:0;">Freie Zeitfenster (klicken zum Einplanen)</span>
+                <span style="font-size:11px; color:var(--muted);">
+                  Wachzeit:
+                  <input type="time" id="wake-start-inp" class="inp" style="padding:2px 5px; font-size:11px;"> –
+                  <input type="time" id="wake-end-inp" class="inp" style="padding:2px 5px; font-size:11px;">
+                </span>
+              </div>
+              <div id="free-slots-box" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rechte Spalte: Tages-To-Do-Liste -->
+        <div class="box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:800; font-size:14px;">Aufgaben &amp; Tages-To-Dos</span>
+            <span style="font-size:11px; color:var(--muted);">📌 Oben anheften • ! Wichtig</span>
+          </div>
+
+          <form id="todo-form" style="display:flex; flex-direction:column; gap:7px;">
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="todo-text" class="inp" style="flex:1;" placeholder="Was willst du erledigen? (z. B. Biochemie Altfragen)" required>
+              <button type="submit" class="btn btn-primary">+ Hinzufügen</button>
+            </div>
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <label class="row" style="gap:4px; font-size:11px; color:#fda4af; cursor:pointer;">
+                  <input type="checkbox" id="todo-imp-chk"> Wichtig (!)
+                </label>
+                <label class="row" style="gap:4px; font-size:11px; color:#fde68a; cursor:pointer; margin-left:8px;">
+                  <input type="checkbox" id="todo-pin-chk"> Oben anheften (📌)
+                </label>
+              </div>
+              <div class="row">
+                <span style="font-size:11px; color:var(--muted);">Für</span>
+                <select id="todo-days-sel" class="sel" style="padding:3px 6px; font-size:11px;">
+                  <option value="1">1 Tag</option>
+                  <option value="2">2 Tage</option>
+                  <option value="3">3 Tage</option>
+                  <option value="5">5 Tage</option>
+                  <option value="7">7 Tage</option>
+                  <option value="14">14 Tage</option>
+                </select>
+              </div>
+            </div>
+          </form>
+
+          <div id="todo-list-box" style="display:flex; flex-direction:column; gap:6px; max-height:340px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL B: TERMIN / LERNZEIT ERSTELLEN & BEARBEITEN -->
+<div id="event-modal" class="backdrop hidden" data-backdrop="event-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div id="ev-modal-title" style="font-size:15px; font-weight:800;">Termin / Lernzeit planen</div>
+      <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="event-modal">✕</button>
+    </div>
+    <form id="event-form" class="modal-body">
+      <input type="hidden" id="ev-id">
+      <div>
+        <label class="lbl">Titel / Fach</label>
+        <input type="text" id="ev-title" class="inp" style="width:100%;" placeholder="z. B. Stex Biologie lernen, Pharmakologie..." required>
+      </div>
+
+      <div class="g2">
+        <div>
+          <label class="lbl">Typ (Lernzeit vs. Termin)</label>
+          <div class="seg" style="width:100%;">
+            <button type="button" class="btn btn-ghost active" id="type-study-btn" data-action="set-ev-type" data-type="study" style="flex:1; justify-content:center;">Lernzeit (zählt)</button>
+            <button type="button" class="btn btn-ghost" id="type-other-btn" data-action="set-ev-type" data-type="other" style="flex:1; justify-content:center;">Termin / Privat</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">Uhrzeit (Von – Bis)</label>
+          <div class="row">
+            <input type="time" id="ev-start" class="inp" style="flex:1;" value="09:00" required>
+            <span>–</span>
+            <input type="time" id="ev-end" class="inp" style="flex:1;" value="11:00" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mehrtägige Terminplanung -->
+      <div class="box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span class="lbl" style="margin:0;">Mehrtägige Planung</span>
+          <div class="seg" id="plan-mode-seg">
+            <button type="button" class="btn btn-ghost active" data-action="set-plan-mode" data-mode="single">Einzelner Tag</button>
+            <button type="button" class="btn btn-ghost" data-action="set-plan-mode" data-mode="range">Mehrere Tage (Von–Bis)</button>
+            <button type="button" class="btn btn-ghost" data-action="set-plan-mode" data-mode="weekdays">Wochentage</button>
+          </div>
+        </div>
+
+        <div id="mode-single-box">
+          <label class="lbl">Datum</label>
+          <input type="date" id="ev-date" class="inp" style="width:100%;">
+        </div>
+
+        <div id="mode-range-box" class="hidden">
+          <div class="g2">
+            <div>
+              <label class="lbl">Startdatum</label>
+              <input type="date" id="ev-range-start" class="inp" style="width:100%;">
+            </div>
+            <div>
+              <label class="lbl">Enddatum</label>
+              <input type="date" id="ev-range-end" class="inp" style="width:100%;">
+            </div>
+          </div>
+          <div id="range-count-lbl" style="font-size:11px; color:#6ee7b7; font-weight:700; margin-top:5px;"></div>
+        </div>
+
+        <div id="mode-weekdays-box" class="hidden">
+          <div class="row" style="margin-bottom:6px;" id="wd-checks">
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="1" checked> Mo</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="2"> Di</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="3" checked> Mi</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="4"> Do</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="5" checked> Fr</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="6"> Sa</label>
+            <label class="btn btn-dark" style="padding:4px 7px; font-size:11px;"><input type="checkbox" value="0"> So</label>
+          </div>
+          <div class="g2">
+            <div>
+              <label class="lbl">Ab Datum</label>
+              <input type="date" id="ev-wd-start" class="inp" style="width:100%;">
+            </div>
+            <div>
+              <label class="lbl">Bis Datum</label>
+              <input type="date" id="ev-wd-end" class="inp" style="width:100%;">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="lbl">Farbe auswählen (Stundenplan bleibt Dunkelblau)</label>
+        <div class="swatch-row" id="color-swatches"></div>
+      </div>
+
+      <div class="g2">
+        <div>
+          <label class="lbl">Ort / Hörsaal</label>
+          <input type="text" id="ev-room" class="inp" style="width:100%;" placeholder="z. B. Bibliothek, HS HW, Zuhause">
+        </div>
+        <div>
+          <label class="lbl">Tages-Notiz / Info</label>
+          <input type="text" id="ev-note" class="inp" style="width:100%;" placeholder="z. B. Kapitel 1–4, Raumänderung">
+        </div>
+      </div>
+
+      <div class="modal-foot" style="padding:8px 0 0 0; background:transparent;">
+        <div class="row">
+          <button type="button" class="btn btn-danger hidden" id="ev-del-btn" data-action="delete-event">Löschen</button>
+          <button type="button" class="btn btn-danger hidden" id="ev-del-series-btn" data-action="delete-series">Ganze Serie löschen</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="event-modal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL C: SEMESTER & STUNDENPLAN MANAGER -->
+<div id="sem-modal" class="backdrop hidden" data-backdrop="sem-modal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px; font-weight:800;">Semester &amp; Stundenplan-Manager</div>
+        <div style="font-size:11px; color:var(--muted);">Alle Vorlesungen in Dunkelblau • Fächer an-/abwählen • Nächste Semester planen</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-blue" data-action="reload-pdf-plan">PDF-Plan WS 26/27 neu laden</button>
+        <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="sem-modal">✕ Schließen</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <!-- Neues Semester & neues Fach anlegen -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="box">
+            <div class="lbl">Neues Semester anlegen (z. B. SS 2027 – 6. Semester)</div>
+            <form id="new-sem-form" style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="new-sem-name" class="inp" placeholder="z. B. SS 2027 • 6. Sem. (Pharmazie)" required>
+              <div class="g2">
+                <input type="date" id="new-sem-start" class="inp" value="2027-04-05" required>
+                <input type="date" id="new-sem-end" class="inp" value="2027-07-17" required>
+              </div>
+              <button type="submit" class="btn btn-primary">+ Semester erstellen &amp; aktivieren</button>
+            </form>
+          </div>
+
+          <div class="box">
+            <div class="lbl">Neues Fach zum aktuellen Semester hinzufügen (Dunkelblau)</div>
+            <form id="new-subj-form" style="display:flex; flex-direction:column; gap:6px;">
+              <input type="text" id="new-subj-name" class="inp" placeholder="Fachname (z. B. Biopharmazie Vorlesung)" required>
+              <div class="g2">
+                <input type="text" id="new-subj-prof" class="inp" placeholder="Dozent/in">
+                <input type="text" id="new-subj-room" class="inp" placeholder="Hörsaal (z. B. HS HW)">
+              </div>
+              <div class="g3">
+                <select id="new-subj-wd" class="sel">
+                  <option value="1">Montag</option>
+                  <option value="2">Dienstag</option>
+                  <option value="3">Mittwoch</option>
+                  <option value="4">Donnerstag</option>
+                  <option value="5">Freitag</option>
+                </select>
+                <input type="time" id="new-subj-start" class="inp" value="10:00">
+                <input type="time" id="new-subj-end" class="inp" value="12:00">
+              </div>
+              <button type="submit" class="btn btn-blue">+ Fach in Stundenplan eintragen</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Fächerliste des aktiven Semesters -->
+        <div class="box" style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="lbl" style="margin:0;">Fächer im aktiven Semester (an-/abwählen)</span>
+            <span id="active-sem-badge" class="pill" style="background:#1e3a8a;">WS 2026/27</span>
+          </div>
+          <div id="subjects-list" style="display:flex; flex-direction:column; gap:6px; max-height:380px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL D: STEX PRÜFUNG HINZUFÜGEN -->
+<div id="exam-modal" class="backdrop hidden" data-backdrop="exam-modal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-head">
+      <div style="font-size:15px; font-weight:800;">Stex / Prüfung hinzufügen</div>
+      <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="exam-modal">✕</button>
+    </div>
+    <form id="exam-form" class="modal-body">
+      <div>
+        <label class="lbl">Prüfungsfach</label>
+        <input type="text" id="ex-name" class="inp" style="width:100%;" placeholder="z. B. Chemie (1. Stex)" required>
+      </div>
+      <div class="g2">
+        <div>
+          <label class="lbl">Prüfungsdatum</label>
+          <input type="date" id="ex-date" class="inp" style="width:100%;" value="2027-03-19" required>
+        </div>
+        <div>
+          <label class="lbl">Uhrzeit</label>
+          <input type="time" id="ex-time" class="inp" style="width:100%;" value="09:00" required>
+        </div>
+      </div>
+      <div>
+        <label class="lbl">Ort / Prüfungssaal</label>
+        <input type="text" id="ex-room" class="inp" style="width:100%;" placeholder="z. B. Prüfungssaal">
+      </div>
+      <div class="modal-foot" style="padding:8px 0 0 0; background:transparent;">
+        <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="exam-modal">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Prüfung speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL E: ERINNERUNGEN & SYNC -->
+<div id="sync-modal" class="backdrop hidden" data-backdrop="sync-modal">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px; font-weight:800;">Echtzeit-Cloud-Sync &amp; Erinnerungen</div>
+        <div id="sync-status-line" style="font-size:11px; color:#34d399;">Verbinde Cloud-Sync...</div>
+      </div>
+      <button type="button" class="btn btn-dark" data-action="close-modal" data-modal="sync-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="box" style="display:flex; flex-direction:column; gap:8px; border-color:#2563eb;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800; color:#fff;">1. Geräte-Sync über Sync-Code (iPhone, Tablet &amp; Laptop)</span>
+          <span id="sync-last-time" class="pill">Bereit</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">Gib auf deinen Geräten denselben <strong>Sync-Code</strong> ein (ohne Registrierungszwang) – alle Termine, Lernzeiten, Stundenpläne &amp; To-Dos werden sofort live synchronisiert.</div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="text" id="sync-room-inp" class="inp" style="flex:1; font-weight:800; letter-spacing:0.5px;" placeholder="Dein Sync-Code (z. B. stex-2027-meinname)">
+          <button type="button" class="btn btn-emerald" data-action="apply-sync-room">Sync-Code verbinden</button>
+          <button type="button" class="btn btn-dark" data-action="copy-sync-room" title="Sync-Code kopieren">Kopieren</button>
+        </div>
+        <div id="auth-user-box" style="font-size:11px; color:#cbd5e1; background:var(--bg-card); padding:7px 9px; border-radius:8px; word-break:break-all;">
+          Sync-Status: wird geladen...
+        </div>
+        <details style="margin-top:2px;">
+          <summary style="font-size:11px; color:#93c5fd; cursor:pointer; font-weight:700;">Optional: Mit E-Mail &amp; Passwort anmelden / registrieren</summary>
+          <div id="auth-login-box" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+            <div class="g2">
+              <input type="email" id="auth-email" class="inp" placeholder="E-Mail-Adresse">
+              <input type="password" id="auth-pass" class="inp" placeholder="Passwort (min. 6 Zeichen)">
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-primary" data-action="auth-email-register">Neues Konto registrieren</button>
+              <button type="button" class="btn btn-blue" data-action="auth-email-login">Anmelden</button>
+              <button type="button" id="auth-logout-btn" class="btn btn-dark hidden" data-action="auth-logout">Abmelden</button>
+            </div>
+            <div id="auth-feedback" style="font-size:11px; color:#fda4af;"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800; color:#fff;">2. Rechtzeitige Bildschirm-Erinnerungen</span>
+          <label class="row" style="gap:5px; font-size:12px; color:#a7f3d0; cursor:pointer;">
+            <input type="checkbox" id="remind-enabled-chk" checked> 15 Min. vorher erinnern
+          </label>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">Sendet automatisch 15 Minuten vor Termin- oder Lernbeginn eine Bildschirm-Benachrichtigung mit Signalton.</div>
+        <div class="row">
+          <button type="button" class="btn btn-primary" data-action="test-notify">Erinnerung &amp; Ton testen</button>
+          <span id="notify-status" style="font-size:11px; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <div class="box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:800; color:#fff;">3. iPhone / iPad / Mac Systemkalender (.ics mit Alarm)</div>
+        <div style="font-size:12px; color:var(--muted);">Exportiert alle Prüfungen, Lerntermine und aktive Vorlesungen inklusive 15-Minuten-Mitteilung für deinen iPhone-Kalender.</div>
+        <div>
+          <button type="button" class="btn btn-blue" data-action="export-ics">Kalender mit Alarmen (.ics) laden</button>
+        </div>
+      </div>
+
+      <div class="box" style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-weight:800; color:#fff;">4. Manuelles Backup (.json)</div>
+        <div class="row">
+          <button type="button" class="btn btn-emerald" data-action="export-json">Backup speichern (.json)</button>
+          <label class="btn btn-dark" style="cursor:pointer;">
+            Backup laden (.json)
+            <input type="file" id="import-json-inp" accept=".json,application/json" class="hidden">
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-area"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {
+  getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged,
+  GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'planflow_24h_live_v5';
+  var HOUR_PX = 48;
+  var WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+  /* Firebase Echtzeit-Cloud-Sync Status */
+  var fbDb = null;
+  var fbAuth = null;
+  var fbUser = null;
+  var fbUnsub = null;
+  var isRemoteApplying = false;
+  var cloudSaveTimer = null;
+  var notifiedKeys = {};
+  var appId = typeof __app_id !== 'undefined' ? __app_id : 'planflow-24h-pharmazie';
+  var ROOM_KEY = 'planflow_sync_room_code_v1';
+
+  function getSyncRoomCode() {
+    try {
+      var saved = localStorage.getItem(ROOM_KEY);
+      if (saved && saved.trim().length >= 3) return saved.trim();
+      var gen = 'stex-' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(ROOM_KEY, gen);
+      return gen;
+    } catch (e) {
+      return 'stex-default-2027';
+    }
+  }
+
+  function sanitizeRoomId(code) {
+    return String(code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 48) || 'stex-default-2027';
+  }
+
+  function setAuthFeedback(msg, isOk) {
+    var el = document.getElementById('auth-feedback');
+    if (!el) return;
+    el.style.color = isOk ? '#6ee7b7' : '#fda4af';
+    el.textContent = msg || '';
+  }
+
+  function updateSyncBadge(mode, text) {
+    var dot = document.getElementById('hdr-sync-dot');
+    var txt = document.getElementById('hdr-sync-txt');
+    var line = document.getElementById('sync-status-line');
+    var last = document.getElementById('sync-last-time');
+    if (dot) {
+      dot.className = 'sync-dot' + (mode === 'live' ? ' live' : (mode === 'syncing' ? ' syncing' : ''));
+    }
+    if (txt) txt.textContent = mode === 'live' ? 'Live-Sync' : (mode === 'syncing' ? 'Sync...' : 'Offline-Sync');
+    if (line && text) line.textContent = text;
+    if (last && mode === 'live') last.textContent = 'Sync: ' + getNowTimeStr() + ' Uhr';
+  }
+
+  function getActiveDocRef() {
+    if (!fbDb || !fbUser) return null;
+    if (!fbUser.isAnonymous && fbUser.email) {
+      return doc(fbDb, 'artifacts', appId, 'users', fbUser.uid, 'planner', 'mainState');
+    }
+    var room = sanitizeRoomId(getSyncRoomCode());
+    return doc(fbDb, 'artifacts', appId, 'public', 'data', 'syncRooms', room);
+  }
+
+  function initFirebaseSync() {
+    var roomInp = document.getElementById('sync-room-inp');
+    if (roomInp) roomInp.value = getSyncRoomCode();
+    try {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        updateSyncBadge('offline', 'Lokaler Speicher aktiv (kein Cloud-Projekt konfiguriert)');
+        return;
+      }
+      var cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+      var fbApp = initializeApp(cfg);
+      fbAuth = getAuth(fbApp);
+      fbDb = getFirestore(fbApp);
+
+      var startAuth = async function() {
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(fbAuth, __initial_auth_token);
+          } else if (!fbAuth.currentUser) {
+            await signInAnonymously(fbAuth);
+          }
+        } catch (err) {
+          updateSyncBadge('offline', 'Offline-Modus (Cloud-Anmeldung fehlgeschlagen)');
+        }
+      };
+
+      onAuthStateChanged(fbAuth, function(user) {
+        fbUser = user;
+        var uBox = document.getElementById('auth-user-box');
+        var loBtn = document.getElementById('auth-logout-btn');
+        if (!user) {
+          if (uBox) uBox.textContent = 'Nicht verbunden (Lokaler Modus)';
+          if (loBtn) loBtn.classList.add('hidden');
+          updateSyncBadge('offline', 'Nicht verbunden');
+          return;
+        }
+        if (uBox) {
+          if (!user.isAnonymous && user.email) {
+            uBox.textContent = 'E-Mail-Konto aktiv: ' + user.email + ' (Automatischer Sync aktiv)';
+          } else {
+            uBox.textContent = 'Aktiver Sync-Code: "' + getSyncRoomCode() + '" – gib diesen Code auf deinem iPhone/Tablet/PC ein.';
+          }
+        }
+        if (loBtn) loBtn.classList.toggle('hidden', !!user.isAnonymous);
+        attachFirestoreListener(user);
+      });
+
+      startAuth();
+    } catch (e) {
+      updateSyncBadge('offline', 'Lokaler Offline-Speicher aktiv');
+    }
+  }
+
+  function attachFirestoreListener(user) {
+    if (!fbDb || !user) return;
+    if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+    var docRef = getActiveDocRef();
+    if (!docRef) return;
+    updateSyncBadge('syncing', 'Verbinde Echtzeit-Synchronisierung...');
+    fbUnsub = onSnapshot(docRef, function(snap) {
+      if (snap.exists()) {
+        var remote = snap.data();
+        if (remote && Array.isArray(remote.semesters) && remote.semesters.length) {
+          isRemoteApplying = true;
+          state.semesters = remote.semesters;
+          state.activeSemesterId = remote.activeSemesterId || remote.semesters[0].id;
+          state.subjects = Array.isArray(remote.subjects) ? remote.subjects : [];
+          state.events = Array.isArray(remote.events) ? remote.events : [];
+          state.exams = Array.isArray(remote.exams) ? remote.exams : [];
+          state.todos = Array.isArray(remote.todos) ? remote.todos : [];
+          state.wakeStart = remote.wakeStart || '07:00';
+          state.wakeEnd = remote.wakeEnd || '23:00';
+          state.weekGoalHours = Number(remote.weekGoalHours) || 20;
+          state.remindEnabled = remote.remindEnabled !== false;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializableState())); } catch (e) {}
+          renderAll();
+          isRemoteApplying = false;
+        }
+      } else {
+        pushStateToCloud();
+      }
+      updateSyncBadge('live', 'Echtzeit-Cloud-Sync aktiv (alle Geräte verbunden)');
+    }, function() {
+      updateSyncBadge('offline', 'Cloud-Verbindung unterbrochen – lokaler Speicher aktiv');
+    });
+  }
+
+  function buildSerializableState() {
+    return {
+      semesters: state.semesters,
+      activeSemesterId: state.activeSemesterId,
+      subjects: state.subjects,
+      events: state.events,
+      exams: state.exams,
+      todos: state.todos,
+      daySpan: state.daySpan,
+      wakeStart: state.wakeStart,
+      wakeEnd: state.wakeEnd,
+      weekGoalHours: state.weekGoalHours,
+      remindEnabled: state.remindEnabled,
+      updatedAt: Date.now()
+    };
+  }
+
+  function pushStateToCloud() {
+    if (!fbDb || !fbUser || isRemoteApplying) return;
+    var docRef = getActiveDocRef();
+    if (!docRef) return;
+    updateSyncBadge('syncing', 'Synchronisiere Änderungen...');
+    setDoc(docRef, buildSerializableState(), { merge: true }).then(function() {
+      updateSyncBadge('live', 'Echtzeit-Cloud-Sync aktiv');
+    }).catch(function() {
+      updateSyncBadge('offline', 'Sync-Fehler – lokal gesichert');
+    });
+  }
+
+  var COLORS = {
+    'blue-uni': { name: 'Stundenplan (Dunkelblau)', bg: '#1e3a8a', border: '#3b82f6', text: '#dbeafe', isUni: true },
+    'emerald': { name: 'Smaragd (Lernen)', bg: '#065f46', border: '#10b981', text: '#d1fae5' },
+    'violet': { name: 'Violett', bg: '#4c1d95', border: '#8b5cf6', text: '#ede9fe' },
+    'amber': { name: 'Gold / Orange', bg: '#78350f', border: '#f59e0b', text: '#fef3c7' },
+    'rose': { name: 'Koralle / Rot', bg: '#881337', border: '#f43f5e', text: '#ffe4e6' },
+    'cyan': { name: 'Türkis', bg: '#164e63', border: '#06b6d4', text: '#cffafe' },
+    'pink': { name: 'Pink', bg: '#831843', border: '#ec4899', text: '#fce7f3' },
+    'lime': { name: 'Limette', bg: '#365314', border: '#84cc16', text: '#ecfccb' },
+    'indigo': { name: 'Indigo', bg: '#312e81', border: '#6366f1', text: '#e0e7ff' },
+    'teal': { name: 'Petrol', bg: '#134e4a', border: '#14b8a6', text: '#ccfbf1' },
+    'fuchsia': { name: 'Fuchsia', bg: '#701a75', border: '#d946ef', text: '#fae8ff' }
+  };
+
+  /* Hilfsfunktionen für echte Live-Zeit & Datum */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function toISO(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function getTodayISO() { return toISO(new Date()); }
+  function getNowMinutes() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  function getNowTimeStr() { var n = new Date(); return pad(n.getHours()) + ':' + pad(n.getMinutes()); }
+
+  var liveTodayISO = getTodayISO();
+
+  function parseISO(s) {
+    var p = String(s).split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0);
+  }
+  function addDays(s, n) {
+    var d = parseISO(s);
+    d.setDate(d.getDate() + n);
+    return toISO(d);
+  }
+  function diffDays(a, b) {
+    return Math.round((parseISO(b) - parseISO(a)) / 86400000);
+  }
+  function getMonday(s) {
+    var d = parseISO(s);
+    var day = d.getDay();
+    var diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return toISO(d);
+  }
+  function fmtShortDM(s) { var d = parseISO(s); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.'; }
+  function fmtDateDE(s) { var d = parseISO(s); return WD_SHORT[d.getDay()] + ', ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); }
+  function t2m(t) { var p = String(t).split(':'); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+  function m2t(m) {
+    var c = Math.max(0, Math.min(1440, Math.round(m)));
+    if (c === 1440) return '24:00';
+    return pad(Math.floor(c / 60)) + ':' + pad(c % 60);
+  }
+  function fmtDur(m) {
+    var v = Math.max(0, Math.round(m));
+    return Math.floor(v / 60) + 'h ' + pad(v % 60) + 'm';
+  }
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function uid(pref) { return (pref || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
+
+  /* Exakter Stundenplan aus dem PDF (WS 2026/27, 5. Semester Pharmazie) */
+  function generatePdfScheduleEvents(semesterId) {
+    var list = [];
+    function addBlock(subjId, title, room, note, startISO, endISO, targetWd, startT, endT, stepDays) {
+      var cur = startISO;
+      var step = stepDays || 1;
+      while (cur <= endISO) {
+        if (parseISO(cur).getDay() === targetWd) {
+          list.push({
+            id: uid('uni'),
+            semesterId: semesterId,
+            subjectId: subjId,
+            title: title,
+            date: cur,
+            start: startT,
+            end: endT,
+            color: 'blue-uni',
+            isStudy: false,
+            room: room,
+            note: note
+          });
+          cur = addDays(cur, step > 1 ? step : 7);
+        } else {
+          cur = addDays(cur, 1);
+        }
+      }
+    }
+
+    /* E Biochemie & Pathobiochemie */
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS PH', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-10-12', '2026-10-19', 1, '10:00', '12:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS HW', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-10-26', '2026-11-02', 1, '10:00', '12:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS HW', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-12-07', '2026-12-14', 1, '10:00', '12:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS HW', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-10-13', '2026-12-15', 2, '13:00', '15:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS HW', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-10-14', '2026-11-18', 3, '08:00', '10:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS Ph', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-11-25', '2026-12-16', 3, '08:00', '10:00');
+    addBlock('subj-bc', 'Biochemie, Molekularbiologie & Enzymologie', 'HS HW', 'Prof. Junker, Prof. Sinz (Vorlesung)', '2026-11-12', '2026-12-03', 4, '13:00', '15:00');
+
+    /* Grundlagen Klinische Chemie & Pathobiochemie */
+    addBlock('subj-kc', 'Grundlagen Klinische Chemie & Pathobiochemie', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2026-10-12', '2026-11-30', 1, '15:00', '17:00');
+    addBlock('subj-kc', 'Grundlagen Klinische Chemie & Pathobiochemie', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2026-10-14', '2026-11-11', 3, '13:00', '15:00');
+    addBlock('subj-kc', 'Grundlagen Klinische Chemie & Pathobiochemie', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2026-11-19', '2026-12-03', 4, '10:00', '12:00');
+
+    /* Englisch für Pharmazeuten (Teil 2) - Kurs 1 (fakultativ) */
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-10-15', '2026-10-15', 4, '08:00', '11:30');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-10-16', '2026-11-06', 5, '13:00', '15:00');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner (Sonderzeit)', '2026-11-13', '2026-11-13', 5, '10:00', '12:00');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-11-18', '2026-11-18', 3, '13:00', '16:30');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-11-20', '2026-11-20', 5, '13:00', '15:00');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-11-27', '2026-12-11', 5, '10:00', '12:00');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'ST 3.01.0', 'K. Büttner', '2026-12-18', '2026-12-18', 5, '08:00', '10:00');
+    addBlock('subj-en1', 'Englisch für Pharmazeuten (Kurs 1, fak.)', 'SR 3.01.0', 'K. Büttner', '2027-02-05', '2027-02-05', 5, '08:00', '11:30');
+
+    /* Englisch für Pharmazeuten (Teil 2) - Kurs 2 (fakultativ) */
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 3.01.0', 'K. Büttner', '2026-11-27', '2027-01-08', 5, '13:00', '15:00');
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 3.01.0', 'K. Büttner', '2027-01-13', '2027-01-13', 3, '13:00', '16:30');
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 2.01.0', 'K. Büttner', '2027-01-15', '2027-01-22', 5, '10:00', '12:00');
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 3.01.0', 'K. Büttner', '2027-01-20', '2027-02-03', 3, '13:00', '15:00');
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 3.01.0', 'K. Büttner', '2027-01-25', '2027-01-25', 1, '13:00', '15:00');
+    addBlock('subj-en2', 'Englisch für Pharmazeuten (Kurs 2, fak.)', 'SR 2.01.0', 'K. Büttner', '2027-01-29', '2027-01-29', 5, '10:00', '13:30');
+
+    /* G Biogene Arzneistoffe */
+    addBlock('subj-pbio', 'Pharmazeutische Biologie: Arzneipflanzen & Biotech', 'HS HW', 'Prof. Degenhardt (14-täglich)', '2026-10-22', '2027-01-28', 4, '08:00', '10:00', 14);
+    addBlock('subj-pbio', 'Pharmazeutische Biologie: Arzneipflanzen & Biotech', 'HS HW', 'Prof. Degenhardt', '2027-02-04', '2027-02-04', 4, '08:00', '10:00');
+    addBlock('subj-biog', 'Biogene Arzneimittel (Seminar)', 'HS HW', 'Prof. Weng, Prof. Junker (Einführung)', '2026-10-22', '2026-10-22', 4, '15:00', '17:00');
+    addBlock('subj-biog', 'Biogene Arzneimittel (Seminar)', 'HS HW', 'Prof. Weng, Prof. Junker', '2026-12-03', '2027-01-28', 4, '15:00', '17:00');
+    addBlock('subj-imm', 'Immunologie, Impfstoffe, Seren', 'HS HW', 'Dr. Preiss, Dr. Rahfeld, Prof. Keßler', '2026-11-09', '2026-11-30', 1, '10:00', '12:00');
+    addBlock('subj-imm', 'Immunologie, Impfstoffe, Seren', 'HS HW', 'Dr. Preiss, Dr. Rahfeld, Prof. Keßler', '2026-12-10', '2027-01-14', 4, '13:00', '15:00');
+    addBlock('subj-imm', 'Immunologie, Impfstoffe, Seren', 'HS HW', 'Dr. Preiss, Dr. Rahfeld, Prof. Keßler', '2027-01-12', '2027-01-26', 2, '13:00', '15:00', 14);
+    addBlock('subj-imm', 'Immunologie, Impfstoffe, Seren', 'HS HW', 'Dr. Preiss, Dr. Rahfeld, Prof. Keßler', '2027-01-19', '2027-02-02', 2, '15:00', '17:00', 14);
+
+    /* H Medizinische Chemie & Arzneistoffanalytik */
+    addBlock('subj-mc', 'Pharmazeutische / Medizinische Chemie (Teil 1)', 'HS Ph', 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', '2026-10-13', '2026-12-15', 2, '10:00', '12:00');
+    addBlock('subj-mc', 'Pharmazeutische / Medizinische Chemie (Teil 1)', 'HS Ph', 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', '2027-01-12', '2027-01-26', 2, '10:00', '12:00');
+    addBlock('subj-mc', 'Pharmazeutische / Medizinische Chemie (Teil 1)', 'HS Ph', 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', '2026-10-14', '2026-11-11', 3, '10:00', '12:00');
+    addBlock('subj-mc', 'Pharmazeutische / Medizinische Chemie (Teil 1)', 'HS Ph', 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', '2026-10-16', '2026-11-13', 5, '08:00', '10:00');
+    addBlock('subj-mc', 'Pharmazeutische / Medizinische Chemie (Teil 1)', 'HS Ph', 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', '2027-01-13', '2027-01-27', 3, '08:00', '10:00');
+
+    addBlock('subj-ana', 'Arzneistoffanalytik & Arzneibücher', 'HS Ph', 'Prof. Sippl, Prof. Schmidt (Vorlesung)', '2026-11-18', '2027-02-03', 3, '10:00', '12:00');
+    addBlock('subj-ana', 'Arzneistoffanalytik & Arzneibücher', 'HS Ph', 'Prof. Sippl, Prof. Schmidt (Vorlesung)', '2027-01-11', '2027-02-01', 1, '10:00', '12:00');
+    addBlock('subj-ana', 'Arzneistoffanalytik & Arzneibücher', 'HS Ph', 'Prof. Sippl, Prof. Schmidt (Vorlesung)', '2027-01-14', '2027-01-14', 4, '10:00', '12:00');
+    addBlock('subj-ana', 'Arzneistoffanalytik & Arzneibücher (Übung)', 'SR 3.01.0', 'Prof. Sippl, Prof. Schmidt (Übung)', '2027-02-01', '2027-02-01', 1, '13:00', '16:30');
+    addBlock('subj-ana', 'Arzneistoffanalytik & Arzneibücher (Übung)', 'SR 3.01.0', 'Prof. Sippl, Prof. Schmidt (Übung)', '2027-02-04', '2027-02-04', 4, '13:00', '16:30');
+
+    /* Organische Chemie Design (Prof. Imming, fak.) */
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-10-26', '2026-11-02', 1, '13:15', '14:45');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-11-11', '2026-11-11', 3, '15:00', '16:30');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-11-12', '2026-11-12', 4, '10:15', '11:45');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-11-16', '2026-11-23', 1, '13:15', '14:45');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-11-20', '2026-11-20', 5, '10:15', '11:45');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-11-26', '2026-11-26', 4, '08:30', '10:00');
+    addBlock('subj-oc', 'Organische Chemie von Arzneistoff-Design (fak.)', 'SR 4.04', 'Prof. Dr. Imming (Seminar)', '2026-12-02', '2026-12-02', 3, '13:15', '14:45');
+
+    /* I Pharmakologie & Klinische Pharmazie */
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-10-13', '2026-12-01', 2, '08:00', '10:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-10-29', '2026-11-19', 4, '15:00', '17:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS HW', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-11-20', '2026-11-27', 5, '15:00', '17:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-11-25', '2026-11-25', 3, '13:00', '15:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-12-07', '2026-12-07', 1, '13:00', '15:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-12-14', '2026-12-14', 1, '15:00', '17:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS Ph', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-12-08', '2027-02-02', 2, '08:00', '10:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS HW', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-12-09', '2026-12-16', 3, '15:00', '17:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS HW', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2026-12-18', '2027-01-08', 5, '10:00', '12:00');
+    addBlock('subj-ph', 'Pharmakologie und Toxikologie', 'HS HW', 'PD Dr. Erdmann, Prof. Dr. Keßler', '2027-01-15', '2027-01-29', 5, '08:00', '10:00');
+
+    addBlock('subj-kl', 'Krankheitslehre (Teil 1)', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2027-01-20', '2027-02-03', 3, '15:00', '17:00');
+    addBlock('subj-kl', 'Krankheitslehre (Teil 1)', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2027-01-21', '2027-01-21', 4, '11:00', '13:00');
+    addBlock('subj-kl', 'Krankheitslehre (Teil 1)', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2027-01-26', '2027-01-26', 2, '15:00', '17:00');
+    addBlock('subj-kl', 'Krankheitslehre (Teil 1)', 'HS HW', 'Prof. Dr. Schatz (Vorlesung)', '2027-01-28', '2027-02-04', 4, '10:00', '12:00');
+
+    /* K Wahlpflichtfach & NOWEDA BWL */
+    addBlock('subj-wpf', 'Wahlpflichtfach (Einführung)', 'HS Ph', 'Prof. Dr. Hilgeroth u.a.', '2026-10-23', '2026-10-23', 5, '15:00', '17:00');
+    addBlock('subj-bwl', 'Praxisnahe BWL-Ausbildung (NOWEDA, fak.)', 'HS HW', 'NOWEDA Übungen', '2026-11-17', '2026-12-01', 2, '15:00', '18:00', 14);
+    addBlock('subj-bwl', 'Praxisnahe BWL-Ausbildung (NOWEDA, fak.)', 'HS HW', 'NOWEDA Übung', '2026-12-08', '2026-12-08', 2, '15:00', '16:45');
+
+    return list;
+  }
+
+  /* Standarddaten (WS 2026/27 & Stex März 2027) */
+  function createDefaultData(todayISO) {
+    var semesters = [
+      { id: 'sem-ws2627', name: 'WS 2026/27 • 5. Sem. (Pharmazie)', start: '2026-10-12', end: '2027-02-06' },
+      { id: 'sem-ss27', name: 'SS 2027 • 6. Sem. (Nächstes Semester)', start: '2027-04-05', end: '2027-07-17' }
+    ];
+
+    var subjects = [
+      { id: 'subj-bc', semesterId: 'sem-ws2627', name: 'Biochemie, Molekularbiologie & Enzymologie', prof: 'Prof. Junker, Prof. Sinz', room: 'HS HW / HS PH', enabled: true },
+      { id: 'subj-kc', semesterId: 'sem-ws2627', name: 'Grundlagen Klinische Chemie & Pathobiochemie', prof: 'Prof. Dr. Schatz', room: 'HS HW', enabled: true },
+      { id: 'subj-en1', semesterId: 'sem-ws2627', name: 'Englisch für Pharmazeuten (Kurs 1, fak.)', prof: 'K. Büttner', room: 'SR 3.01.0', enabled: true },
+      { id: 'subj-en2', semesterId: 'sem-ws2627', name: 'Englisch für Pharmazeuten (Kurs 2, fak.)', prof: 'K. Büttner', room: 'SR 3.01.0 / 2.01.0', enabled: false },
+      { id: 'subj-pbio', semesterId: 'sem-ws2627', name: 'Pharmazeutische Biologie: Arzneipflanzen & Biotech', prof: 'Prof. Degenhardt (14-täglich)', room: 'HS HW', enabled: true },
+      { id: 'subj-biog', semesterId: 'sem-ws2627', name: 'Biogene Arzneimittel (Seminar)', prof: 'Prof. Weng, Prof. Junker', room: 'HS HW', enabled: true },
+      { id: 'subj-imm', semesterId: 'sem-ws2627', name: 'Immunologie, Impfstoffe, Seren', prof: 'Dr. Preiss, Dr. Rahfeld, Prof. Keßler', room: 'HS HW', enabled: true },
+      { id: 'subj-mc', semesterId: 'sem-ws2627', name: 'Pharmazeutische / Medizinische Chemie (Teil 1)', prof: 'Prof. Sinz, Prof. Sippl, Prof. Schmidt', room: 'HS Ph', enabled: true },
+      { id: 'subj-ana', semesterId: 'sem-ws2627', name: 'Arzneistoffanalytik & Arzneibücher (VL + Übung)', prof: 'Prof. Sippl, Prof. Schmidt', room: 'HS Ph / SR 3.01.0', enabled: true },
+      { id: 'subj-oc', semesterId: 'sem-ws2627', name: 'Organische Chemie von Arzneistoff-Design (fak.)', prof: 'Prof. Dr. Imming', room: 'SR 4.04', enabled: false },
+      { id: 'subj-ph', semesterId: 'sem-ws2627', name: 'Pharmakologie und Toxikologie', prof: 'PD Dr. Erdmann, Prof. Dr. Keßler', room: 'HS Ph / HS HW', enabled: true },
+      { id: 'subj-kl', semesterId: 'sem-ws2627', name: 'Krankheitslehre (Teil 1)', prof: 'Prof. Dr. Schatz', room: 'HS HW', enabled: true },
+      { id: 'subj-wpf', semesterId: 'sem-ws2627', name: 'Wahlpflichtfach (Einführung)', prof: 'Prof. Dr. Hilgeroth u.a.', room: 'HS Ph', enabled: true },
+      { id: 'subj-bwl', semesterId: 'sem-ws2627', name: 'Praxisnahe BWL-Ausbildung (NOWEDA, fak.)', prof: 'NOWEDA', room: 'HS HW', enabled: false }
+    ];
+
+    var exams = [
+      { id: 'ex-bio', subject: 'Biologie (1. Stex)', date: '2027-03-17', start: '09:00', end: '12:00', room: 'Prüfungssaal' },
+      { id: 'ex-phy', subject: 'Physik (1. Stex)', date: '2027-03-18', start: '09:00', end: '12:00', room: 'Prüfungssaal' }
+    ];
+
+    var events = generatePdfScheduleEvents('sem-ws2627');
+    events.push(
+      { id: 'ev-stex-bio', semesterId: 'sem-ws2627', title: '1. STEX PRÜFUNG: Biologie', date: '2027-03-17', start: '09:00', end: '12:00', color: 'rose', isStudy: false, room: 'Prüfungssaal', note: 'Staatsexamen Biologie' },
+      { id: 'ev-stex-phy', semesterId: 'sem-ws2627', title: '1. STEX PRÜFUNG: Physik', date: '2027-03-18', start: '09:00', end: '12:00', color: 'amber', isStudy: false, room: 'Prüfungssaal', note: 'Staatsexamen Physik' },
+      { id: 'ev-learn-1', semesterId: 'sem-ws2627', title: 'Stex Biologie: Zellbiologie & Genetik', date: todayISO, start: '10:30', end: '12:30', color: 'emerald', isStudy: true, room: 'Schreibtisch', note: 'Lernplan 1. Stex' },
+      { id: 'ev-learn-2', semesterId: 'sem-ws2627', title: 'Stex Physik: Mechanik & Optik', date: todayISO, start: '17:30', end: '19:00', color: 'violet', isStudy: true, room: 'Bibliothek', note: 'Altfragen kreuzen' }
+    );
+
+    var todos = [
+      { id: 'td-1', date: todayISO, text: 'Altklausur Biologie (Zellorganellen) durcharbeiten', important: true, pinned: true, completed: false },
+      { id: 'td-2', date: todayISO, text: 'Physik Formelsammlung Optik zusammenfassen', important: false, pinned: false, completed: false }
+    ];
+
+    return {
+      semesters: semesters,
+      activeSemesterId: 'sem-ws2627',
+      subjects: subjects,
+      events: events,
+      exams: exams,
+      todos: todos,
+      wakeStart: '07:00',
+      wakeEnd: '23:00',
+      weekGoalHours: 20,
+      remindEnabled: true
+    };
+  }
+
+  var state = {
+    viewStart: getMonday(liveTodayISO),
+    daySpan: 7,
+    selectedDate: liveTodayISO,
+    semesters: [],
+    activeSemesterId: 'sem-ws2627',
+    subjects: [],
+    events: [],
+    exams: [],
+    todos: [],
+    wakeStart: '07:00',
+    wakeEnd: '23:00',
+    weekGoalHours: 20,
+    remindEnabled: true
+  };
+
+  var evColor = 'emerald';
+  var evIsStudy = true;
+  var planMode = 'single';
+  var dragInfo = null;
+  var timerSec = 0;
+  var timerInterval = null;
+
+  function loadState() {
+    liveTodayISO = getTodayISO();
+    state.selectedDate = liveTodayISO;
+    state.viewStart = getMonday(liveTodayISO);
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        if (data && Array.isArray(data.semesters) && data.semesters.length) {
+          state.semesters = data.semesters;
+          state.activeSemesterId = data.activeSemesterId || data.semesters[0].id;
+          state.subjects = Array.isArray(data.subjects) ? data.subjects : [];
+          state.events = Array.isArray(data.events) ? data.events : [];
+          state.exams = Array.isArray(data.exams) ? data.exams : [];
+          state.todos = Array.isArray(data.todos) ? data.todos : [];
+          state.daySpan = data.daySpan || 7;
+          state.wakeStart = data.wakeStart || '07:00';
+          state.wakeEnd = data.wakeEnd || '23:00';
+          state.weekGoalHours = Number(data.weekGoalHours) || 20;
+          state.remindEnabled = data.remindEnabled !== false;
+          state.viewStart = state.daySpan === 7 ? getMonday(liveTodayISO) : liveTodayISO;
+          return;
+        }
+      }
+    } catch (e) {}
+    var def = createDefaultData(liveTodayISO);
+    state.semesters = def.semesters;
+    state.activeSemesterId = def.activeSemesterId;
+    state.subjects = def.subjects;
+    state.events = def.events;
+    state.exams = def.exams;
+    state.todos = def.todos;
+    state.wakeStart = def.wakeStart;
+    state.wakeEnd = def.wakeEnd;
+    state.weekGoalHours = def.weekGoalHours;
+    state.remindEnabled = def.remindEnabled;
+    saveState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializableState()));
+    } catch (e) {}
+    if (!isRemoteApplying && fbDb && fbUser) {
+      if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(pushStateToCloud, 250);
+    }
+  }
+
+  /* Rechtzeitiger Erinnerungs-Check (15 Min. vorher + zum Start) */
+  function checkUpcomingReminders() {
+    if (!state.remindEnabled) return;
+    var today = getTodayISO();
+    var nowM = getNowMinutes();
+    var evs = getVisibleEvents(today);
+    evs.forEach(function(ev) {
+      var startM = t2m(ev.start);
+      var diff = startM - nowM;
+      var key15 = today + '_' + ev.id + '_15';
+      var key0 = today + '_' + ev.id + '_0';
+      if (diff > 0 && diff <= 15 && !notifiedKeys[key15]) {
+        notifiedKeys[key15] = true;
+        triggerReminderAlert('In ' + diff + ' Min.: ' + ev.title, ev.start + '–' + ev.end + (ev.room ? ' (' + ev.room + ')' : ''));
+      } else if (diff === 0 && !notifiedKeys[key0]) {
+        notifiedKeys[key0] = true;
+        triggerReminderAlert('Startet jetzt: ' + ev.title, ev.start + '–' + ev.end + (ev.room ? ' (' + ev.room + ')' : ''));
+      }
+    });
+  }
+
+  function triggerReminderAlert(title, body) {
+    playBeep();
+    toast(title + ' • ' + body);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification(title, { body: body }); } catch (e) {}
+    }
+  }
+
+  /* Tages-Statistik & freie Zeitfenster */
+  function getVisibleEvents(dateISO) {
+    var enabledSubj = {};
+    state.subjects.forEach(function(s) {
+      if (s.semesterId === state.activeSemesterId && s.enabled) enabledSubj[s.id] = true;
+    });
+    return state.events.filter(function(ev) {
+      if (ev.date !== dateISO) return false;
+      if (ev.subjectId) {
+        return ev.semesterId === state.activeSemesterId && !!enabledSubj[ev.subjectId];
+      }
+      return true;
+    });
+  }
+
+  function calcDayStats(dateISO) {
+    var evs = getVisibleEvents(dateISO);
+    var studyMins = 0;
+    var studyList = [];
+    var busyIntervals = [];
+    evs.forEach(function(ev) {
+      var s = t2m(ev.start);
+      var e = t2m(ev.end);
+      if (e > s) {
+        busyIntervals.push({ s: s, e: e });
+        if (ev.isStudy) {
+          studyMins += (e - s);
+          studyList.push({ title: ev.title, start: ev.start, end: ev.end, dur: e - s });
+        }
+      }
+    });
+    busyIntervals.sort(function(a, b) { return a.s - b.s; });
+    var merged = [];
+    busyIntervals.forEach(function(iv) {
+      if (!merged.length || iv.s > merged[merged.length - 1].e) {
+        merged.push({ s: iv.s, e: iv.e });
+      } else {
+        merged[merged.length - 1].e = Math.max(merged[merged.length - 1].e, iv.e);
+      }
+    });
+    var wStart = t2m(state.wakeStart);
+    var wEnd = t2m(state.wakeEnd);
+    if (wEnd <= wStart) { wStart = 420; wEnd = 1380; }
+    var busyMins = 0;
+    var freeMins = 0;
+    var slots = [];
+    var cur = wStart;
+    merged.forEach(function(iv) {
+      var os = Math.max(wStart, iv.s);
+      var oe = Math.min(wEnd, iv.e);
+      if (oe > os) {
+        busyMins += (oe - os);
+        if (os > cur) {
+          var gap = os - cur;
+          freeMins += gap;
+          if (gap >= 30) slots.push({ start: m2t(cur), end: m2t(os), mins: gap });
+        }
+        cur = Math.max(cur, oe);
+      }
+    });
+    if (wEnd > cur) {
+      var r = wEnd - cur;
+      freeMins += r;
+      if (r >= 30) slots.push({ start: m2t(cur), end: m2t(wEnd), mins: r });
+    }
+    return { studyMins: studyMins, studyList: studyList, busyMins: busyMins, freeMins: freeMins, slots: slots };
+  }
+
+  /* Wochen-Lernzeit (Mo–So) für die Woche des gewählten Datums */
+  function calcWeekStudyStats(refISO) {
+    var mon = getMonday(refISO);
+    var days = [];
+    var totalMins = 0;
+    var maxDayMins = 60;
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(mon, i);
+      var st = calcDayStats(d);
+      totalMins += st.studyMins;
+      if (st.studyMins > maxDayMins) maxDayMins = st.studyMins;
+      days.push({ iso: d, wd: WD_SHORT[parseISO(d).getDay()], mins: st.studyMins });
+    }
+    return { monday: mon, sunday: addDays(mon, 6), totalMins: totalMins, maxDayMins: maxDayMins, days: days };
+  }
+
+  /* Live-Datum & Uhrzeit-Anzeige */
+  function updateLiveHeaderInfo() {
+    var todayNow = getTodayISO();
+    if (todayNow !== liveTodayISO) {
+      liveTodayISO = todayNow;
+      state.selectedDate = liveTodayISO;
+      state.viewStart = state.daySpan === 7 ? getMonday(liveTodayISO) : liveTodayISO;
+      renderAll();
+      return;
+    }
+    var lbl = document.getElementById('live-clock-lbl');
+    if (lbl) lbl.textContent = 'Heute: ' + fmtDateDE(liveTodayISO) + ' • ' + getNowTimeStr() + ' Uhr';
+    var tb = document.getElementById('btn-today');
+    if (tb) tb.textContent = 'Heute (' + fmtShortDM(liveTodayISO) + ')';
+  }
+
+  /* Semester & Stex-Leiste */
+  function renderSemesters() {
+    var sel = document.getElementById('sem-select');
+    sel.innerHTML = state.semesters.map(function(s) {
+      return '<option value="' + esc(s.id) + '" ' + (s.id === state.activeSemesterId ? 'selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+    var cur = state.semesters.find(function(s) { return s.id === state.activeSemesterId; });
+    var b = document.getElementById('active-sem-badge');
+    if (b) b.textContent = cur ? cur.name : '';
+  }
+
+  function renderStexBar() {
+    var bar = document.getElementById('stex-bar');
+    var html = state.exams.map(function(ex, i) {
+      var d = diffDays(liveTodayISO, ex.date);
+      var txt = d > 0 ? ('Noch ' + d + ' Tage') : (d === 0 ? 'HEUTE!' : 'Vorbei');
+      return '<button type="button" class="stex-chip' + (i % 2 === 1 ? ' amber' : '') + '" data-action="jump-date" data-date="' + esc(ex.date) + '" title="Zur Prüfungswoche springen">' +
+        '<span>' + esc(ex.subject) + ' • ' + fmtShortDM(ex.date) + '</span>' +
+        '<span class="stex-days">' + txt + '</span>' +
+      '</button>';
+    }).join('');
+    html += '<button type="button" class="btn btn-dark" style="padding:4px 8px; font-size:11px;" data-action="open-exam">+ Prüfung</button>';
+    bar.innerHTML = html;
+  }
+
+  /* 24-Stunden-Kalender */
+  function getVisibleDates() {
+    var arr = [];
+    for (var i = 0; i < state.daySpan; i++) arr.push(addDays(state.viewStart, i));
+    return arr;
+  }
+
+  function renderCalendar() {
+    var dates = getVisibleDates();
+    var d1 = parseISO(dates[0]);
+    var d2 = parseISO(dates[dates.length - 1]);
+    var lbl = d1.getMonth() === d2.getMonth()
+      ? (MONTHS[d1.getMonth()] + ' ' + d1.getFullYear())
+      : (MONTHS[d1.getMonth()] + ' / ' + MONTHS[d2.getMonth()] + ' ' + d2.getFullYear());
+    document.getElementById('range-label').textContent = lbl + ' (' + fmtShortDM(dates[0]) + ' – ' + fmtShortDM(dates[dates.length - 1]) + ')';
+
+    var segBtns = document.querySelectorAll('#span-seg button');
+    segBtns.forEach(function(b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-span')) === state.daySpan);
+    });
+
+    var hd = document.getElementById('cal-head-days');
+    hd.style.gridTemplateColumns = 'repeat(' + dates.length + ', minmax(0, 1fr))';
+    hd.innerHTML = dates.map(function(iso) {
+      var d = parseISO(iso);
+      var isToday = iso === liveTodayISO;
+      var isSel = iso === state.selectedDate;
+      var st = calcDayStats(iso);
+      return '<div class="day-hd' + (isToday ? ' today' : '') + (isSel ? ' selected' : '') + '" data-action="select-day" data-date="' + iso + '">' +
+        '<div class="day-wd">' + WD_SHORT[d.getDay()] + ' • ' + fmtShortDM(iso) + '</div>' +
+        '<div class="day-num">' + d.getDate() + '</div>' +
+        '<div class="day-st">' + (st.studyMins > 0 ? ('Gelernt: ' + fmtDur(st.studyMins)) : ('Frei: ' + fmtDur(st.freeMins))) + '</div>' +
+      '</div>';
+    }).join('');
+
+    var tc = document.getElementById('time-col');
+    if (!tc.innerHTML) {
+      var th = '';
+      for (var h = 0; h < 24; h++) th += '<div class="time-lbl">' + pad(h) + ':00</div>';
+      tc.innerHTML = th;
+    }
+
+    var dc = document.getElementById('days-cols');
+    dc.style.gridTemplateColumns = 'repeat(' + dates.length + ', minmax(0, 1fr))';
+    var nowMins = getNowMinutes();
+
+    dc.innerHTML = dates.map(function(iso) {
+      var isToday = iso === liveTodayISO;
+      var isSel = iso === state.selectedDate;
+      var evs = getVisibleEvents(iso).slice().sort(function(a, b) { return t2m(a.start) - t2m(b.start); });
+      var cards = evs.map(function(ev, idx) {
+        var s = t2m(ev.start);
+        var e = Math.max(s + 20, t2m(ev.end));
+        var top = (s / 60) * HOUR_PX;
+        var height = Math.max(18, ((e - s) / 60) * HOUR_PX - 2);
+        var c = COLORS[ev.color] || COLORS['emerald'];
+        var overlap = idx > 0 && t2m(evs[idx - 1].end) > s;
+        var leftPx = overlap ? 14 : 3;
+        var tag = ev.isStudy ? '📖 ' : (c.isUni ? '🎓 ' : '');
+        return '<div class="ev-card" data-action="edit-event" data-id="' + esc(ev.id) + '" style="top:' + top + 'px; height:' + height + 'px; left:' + leftPx + 'px; background:' + c.bg + '; border-left-color:' + c.border + '; color:' + c.text + ';">' +
+          '<div class="ev-title">' + tag + esc(ev.title) + '</div>' +
+          (height >= 28 ? '<div class="ev-meta">' + esc(ev.start) + '–' + esc(ev.end) + (ev.room ? ' • ' + esc(ev.room) : '') + '</div>' : '') +
+        '</div>';
+      }).join('');
+
+      var nowHtml = isToday ? '<div class="now-line" style="top:' + ((nowMins / 60) * HOUR_PX) + 'px;"><div class="now-dot"></div></div>' : '';
+      return '<div class="day-col' + (isToday ? ' today-col' : '') + (isSel ? ' selected-col' : '') + '" data-col-date="' + iso + '">' + nowHtml + cards + '</div>';
+    }).join('');
+  }
+
+  /* To-Do & Tages-Bilanz Fenster */
+  function renderTodoModal() {
+    document.getElementById('todo-date').value = state.selectedDate;
+    document.getElementById('wake-start-inp').value = state.wakeStart;
+    document.getElementById('wake-end-inp').value = state.wakeEnd;
+    document.getElementById('week-goal-inp').value = state.weekGoalHours || 20;
+    var remChk = document.getElementById('remind-enabled-chk');
+    if (remChk) remChk.checked = state.remindEnabled !== false;
+
+    var diff = diffDays(liveTodayISO, state.selectedDate);
+    document.getElementById('todo-rel-lbl').textContent = diff === 0 ? 'Heute' : (diff === 1 ? 'Morgen' : (diff > 0 ? ('In ' + diff + ' Tagen') : ('Vor ' + Math.abs(diff) + ' Tagen')));
+
+    var st = calcDayStats(state.selectedDate);
+    document.getElementById('stat-study').textContent = fmtDur(st.studyMins);
+    document.getElementById('stat-free').textContent = fmtDur(st.freeMins);
+    document.getElementById('stat-busy').textContent = fmtDur(st.busyMins);
+
+    /* Wochen-Lernzeit-Bilanz (Mo–So) rendern */
+    var wk = calcWeekStudyStats(state.selectedDate);
+    var goalMins = Math.max(60, (Number(state.weekGoalHours) || 20) * 60);
+    var pct = Math.min(100, Math.round((wk.totalMins / goalMins) * 100));
+    document.getElementById('stat-week-study').textContent = fmtDur(wk.totalMins);
+    document.getElementById('week-goal-bar').style.width = pct + '%';
+    document.getElementById('week-goal-sub').textContent = pct + '% von ' + (state.weekGoalHours || 20) + ' Std. Wochenziel (' + fmtShortDM(wk.monday) + '–' + fmtShortDM(wk.sunday) + ')';
+    document.getElementById('week-bars').innerHTML = wk.days.map(function(d) {
+      var hPct = d.mins > 0 ? Math.max(12, Math.round((d.mins / wk.maxDayMins) * 100)) : 6;
+      var hLbl = d.mins > 0 ? (Math.round((d.mins / 60) * 10) / 10) + 'h' : '0';
+      return '<div class="wbar-col" title="' + esc(fmtDateDE(d.iso)) + ': ' + fmtDur(d.mins) + '">' +
+        '<span class="wbar-lbl" style="font-size:8.5px; color:#e2e8f0;">' + hLbl + '</span>' +
+        '<div class="wbar-fill' + (d.iso === liveTodayISO ? ' today' : '') + '" style="height:' + hPct + '%;"></div>' +
+        '<span class="wbar-lbl">' + esc(d.wd) + '</span></div>';
+    }).join('');
+
+    var sListEl = document.getElementById('study-list');
+    sListEl.innerHTML = st.studyList.length ? st.studyList.map(function(ev) {
+      return '<div style="display:flex; justify-content:space-between; font-size:12px; background:rgba(0,0,0,0.28); padding:5px 8px; border-radius:6px; border:1px solid rgba(16,185,129,0.25);">' +
+        '<span style="font-weight:700; color:#ecfdf5;">' + esc(ev.start) + '–' + esc(ev.end) + ' • ' + esc(ev.title) + '</span>' +
+        '<span style="font-weight:800; color:#6ee7b7;">' + fmtDur(ev.dur) + '</span></div>';
+    }).join('') : '<div style="font-size:11px; color:#a7f3d0;">Noch keine Lerntermine an diesem Tag.</div>';
+
+    var slEl = document.getElementById('free-slots-box');
+    slEl.innerHTML = st.slots.length ? st.slots.map(function(sl) {
+      return '<button type="button" class="slot-chip" data-action="use-free-slot" data-start="' + sl.start + '" data-end="' + sl.end + '">+ ' + sl.start + '–' + sl.end + ' (' + fmtDur(sl.mins) + ')</button>';
+    }).join('') : '<span style="font-size:11px; color:var(--muted);">Keine freie Lücke ≥ 30 Min.</span>';
+
+    var dayTodos = state.todos.filter(function(t) { return t.date === state.selectedDate; });
+    dayTodos.sort(function(a, b) {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (a.important !== b.important) return a.important ? -1 : 1;
+      return 0;
+    });
+
+    var tList = document.getElementById('todo-list-box');
+    tList.innerHTML = dayTodos.length ? dayTodos.map(function(t) {
+      var cls = 'todo-item' + (t.pinned ? ' pinned' : (t.important ? ' imp' : '')) + (t.completed ? ' done' : '');
+      var badge = t.pinned ? '<span class="pill" style="background:#78350f; color:#fde68a;">📌 Oben</span>' : (t.important ? '<span class="pill" style="background:#881337; color:#fecdd3;">! Wichtig</span>' : '');
+      return '<div class="' + cls + '">' +
+        '<input type="checkbox" data-action="toggle-todo" data-id="' + esc(t.id) + '" ' + (t.completed ? 'checked' : '') + ' style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">' +
+        '<div class="todo-txt">' + badge + ' ' + esc(t.text) + '</div>' +
+        '<button type="button" class="btn btn-dark" style="padding:3px 6px; font-size:11px;" data-action="pin-todo" data-id="' + esc(t.id) + '" title="Oben anheften">📌</button>' +
+        '<button type="button" class="btn btn-dark" style="padding:3px 6px; font-size:11px;" data-action="imp-todo" data-id="' + esc(t.id) + '" title="Wichtig">!</button>' +
+        '<button type="button" class="btn btn-dark" style="padding:3px 6px; font-size:11px;" data-action="plan-todo" data-id="' + esc(t.id) + '" title="In Kalender planen">📅</button>' +
+        '<button type="button" class="btn btn-danger" style="padding:3px 6px; font-size:11px;" data-action="del-todo" data-id="' + esc(t.id) + '" title="Löschen">✕</button>' +
+      '</div>';
+    }).join('') : '<div style="text-align:center; padding:18px; color:var(--muted); font-size:12px;">Keine To-Dos für diesen Tag. Oben neue Aufgabe eintragen!</div>';
+  }
+
+  /* Semester-Fächerliste */
+  function renderSubjectsModal() {
+    var list = state.subjects.filter(function(s) { return s.semesterId === state.activeSemesterId; });
+    var box = document.getElementById('subjects-list');
+    box.innerHTML = list.length ? list.map(function(s) {
+      return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:var(--bg-card); border:1px solid ' + (s.enabled ? '#2563eb' : 'var(--border)') + '; border-radius:9px;">' +
+        '<label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1;">' +
+          '<input type="checkbox" data-action="toggle-subj" data-id="' + esc(s.id) + '" ' + (s.enabled ? 'checked' : '') + ' style="width:16px; height:16px; accent-color:#3b82f6;">' +
+          '<div><div style="font-weight:800; color:' + (s.enabled ? '#dbeafe' : '#64748b') + ';">' + esc(s.name) + '</div>' +
+          '<div style="font-size:11px; color:var(--muted);">' + esc(s.prof || '') + (s.room ? ' • ' + esc(s.room) : '') + '</div></div>' +
+        '</label>' +
+        '<span class="pill" style="background:#1e3a8a; color:#bfdbfe;">Dunkelblau</span>' +
+      '</div>';
+    }).join('') : '<div style="color:var(--muted); font-size:12px; padding:12px;">Noch keine Fächer in diesem Semester. Links neues Fach anlegen!</div>';
+  }
+
+  /* Event-Modal Steuerung */
+  function renderColorSwatches() {
+    var box = document.getElementById('color-swatches');
+    box.innerHTML = Object.keys(COLORS).filter(function(k) { return k !== 'blue-uni'; }).map(function(k) {
+      var c = COLORS[k];
+      return '<button type="button" class="swatch' + (evColor === k ? ' active' : '') + '" data-action="pick-color" data-color="' + k + '" style="background:' + c.border + ';" title="' + esc(c.name) + '"></button>';
+    }).join('');
+  }
+
+  function setPlanMode(mode) {
+    planMode = mode;
+    document.querySelectorAll('#plan-mode-seg button').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+    document.getElementById('mode-single-box').classList.toggle('hidden', mode !== 'single');
+    document.getElementById('mode-range-box').classList.toggle('hidden', mode !== 'range');
+    document.getElementById('mode-weekdays-box').classList.toggle('hidden', mode !== 'weekdays');
+    updateRangeCount();
+  }
+
+  function updateRangeCount() {
+    var s = document.getElementById('ev-range-start').value;
+    var e = document.getElementById('ev-range-end').value;
+    var lbl = document.getElementById('range-count-lbl');
+    if (s && e && e >= s) {
+      lbl.textContent = 'Wird an ' + (diffDays(s, e) + 1) + ' aufeinanderfolgenden Tagen eingetragen.';
+    } else {
+      lbl.textContent = '';
+    }
+  }
+
+  function setEvType(isStudy) {
+    evIsStudy = isStudy;
+    document.getElementById('type-study-btn').classList.toggle('active', isStudy);
+    document.getElementById('type-other-btn').classList.toggle('active', !isStudy);
+  }
+
+  function openEventModal(opts) {
+    var o = opts || {};
+    var existing = o.id ? state.events.find(function(x) { return x.id === o.id; }) : null;
+    document.getElementById('ev-id').value = existing ? existing.id : '';
+    document.getElementById('ev-modal-title').textContent = existing ? 'Termin / Vorlesung bearbeiten' : 'Neuen Termin / Lernzeit planen';
+    document.getElementById('ev-title').value = existing ? existing.title : (o.title || '');
+    document.getElementById('ev-start').value = existing ? existing.start : (o.start || '09:00');
+    document.getElementById('ev-end').value = existing ? existing.end : (o.end || '11:00');
+    var baseDate = existing ? existing.date : (o.date || state.selectedDate);
+    document.getElementById('ev-date').value = baseDate;
+    document.getElementById('ev-range-start').value = baseDate;
+    document.getElementById('ev-range-end').value = addDays(baseDate, 2);
+    document.getElementById('ev-wd-start').value = baseDate;
+    document.getElementById('ev-wd-end').value = addDays(baseDate, 14);
+    document.getElementById('ev-room').value = existing ? (existing.room || '') : '';
+    document.getElementById('ev-note').value = existing ? (existing.note || '') : '';
+    evColor = existing ? existing.color : 'emerald';
+    setEvType(existing ? !!existing.isStudy : true);
+    setPlanMode('single');
+    renderColorSwatches();
+
+    var delBtn = document.getElementById('ev-del-btn');
+    var serBtn = document.getElementById('ev-del-series-btn');
+    delBtn.classList.toggle('hidden', !existing);
+    serBtn.classList.toggle('hidden', !(existing && existing.seriesId));
+    openModal('event-modal');
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+    if (id === 'todo-modal') renderTodoModal();
+    if (id === 'sem-modal') renderSubjectsModal();
+  }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function toast(msg) {
+    var area = document.getElementById('toast-area');
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    area.appendChild(el);
+    setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 3400);
+  }
+
+  function playBeep() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      g.gain.value = 0.08;
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start();
+      setTimeout(function() { osc.stop(); ctx.close(); }, 250);
+    } catch (e) {}
+  }
+
+  /* Drag-to-Create im 24h-Kalender */
+  var daysColsEl = document.getElementById('days-cols');
+  daysColsEl.addEventListener('mousedown', function(e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('.ev-card')) return;
+    var col = e.target.closest('.day-col');
+    if (!col) return;
+    var rect = col.getBoundingClientRect();
+    var y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    var startM = Math.floor((y / HOUR_PX) * 60 / 15) * 15;
+    var box = document.createElement('div');
+    box.className = 'drag-box';
+    col.appendChild(box);
+    dragInfo = { col: col, date: col.getAttribute('data-col-date'), startM: startM, endM: startM + 60, box: box, moved: false };
+    updateDragBox();
+  });
+
+  window.addEventListener('mousemove', function(e) {
+    if (!dragInfo) return;
+    dragInfo.moved = true;
+    var rect = dragInfo.col.getBoundingClientRect();
+    var y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    var curM = Math.round((y / HOUR_PX) * 60 / 15) * 15;
+    dragInfo.endM = curM;
+    updateDragBox();
+  });
+
+  window.addEventListener('mouseup', function() {
+    if (!dragInfo) return;
+    var info = dragInfo;
+    dragInfo = null;
+    if (info.box && info.box.parentNode) info.box.parentNode.removeChild(info.box);
+    var s = Math.min(info.startM, info.endM);
+    var e = Math.max(info.startM, info.endM);
+    if (!info.moved || e - s < 15) e = Math.min(1440, s + 60);
+    state.selectedDate = info.date;
+    renderAll();
+    openEventModal({ date: info.date, start: m2t(s), end: m2t(e) });
+  });
+
+  function updateDragBox() {
+    if (!dragInfo) return;
+    var s = Math.min(dragInfo.startM, dragInfo.endM);
+    var e = Math.max(dragInfo.startM + 15, dragInfo.endM);
+    dragInfo.box.style.top = ((s / 60) * HOUR_PX) + 'px';
+    dragInfo.box.style.height = (((e - s) / 60) * HOUR_PX) + 'px';
+    dragInfo.box.textContent = m2t(s) + ' – ' + m2t(e);
+  }
+
+  /* Zentrale Event-Delegation */
+  document.addEventListener('click', function(e) {
+    var bd = e.target.getAttribute('data-backdrop');
+    if (bd) { closeModal(bd); return; }
+
+    var actEl = e.target.closest('[data-action]');
+    if (!actEl) return;
+    var act = actEl.getAttribute('data-action');
+
+    if (act === 'open-todo') openModal('todo-modal');
+    else if (act === 'open-sem') openModal('sem-modal');
+    else if (act === 'open-exam') openModal('exam-modal');
+    else if (act === 'open-sync') openModal('sync-modal');
+    else if (act === 'open-new-event') openEventModal({ date: state.selectedDate });
+    else if (act === 'close-modal') closeModal(actEl.getAttribute('data-modal'));
+
+    else if (act === 'nav-prev') { state.viewStart = addDays(state.viewStart, -state.daySpan); renderCalendar(); }
+    else if (act === 'nav-next') { state.viewStart = addDays(state.viewStart, state.daySpan); renderCalendar(); }
+    else if (act === 'nav-today') {
+      liveTodayISO = getTodayISO();
+      state.selectedDate = liveTodayISO;
+      state.viewStart = state.daySpan === 7 ? getMonday(liveTodayISO) : liveTodayISO;
+      renderAll();
+    }
+    else if (act === 'set-span') {
+      state.daySpan = Number(actEl.getAttribute('data-span')) || 7;
+      state.viewStart = state.daySpan === 7 ? getMonday(state.selectedDate) : state.selectedDate;
+      saveState();
+      renderCalendar();
+    }
+    else if (act === 'select-day') {
+      state.selectedDate = actEl.getAttribute('data-date');
+      renderAll();
+    }
+    else if (act === 'jump-date') {
+      var jd = actEl.getAttribute('data-date');
+      state.selectedDate = jd;
+      state.viewStart = state.daySpan === 7 ? getMonday(jd) : jd;
+      renderAll();
+      toast('Gesprungen zu ' + fmtDateDE(jd));
+    }
+    else if (act === 'edit-event') {
+      openEventModal({ id: actEl.getAttribute('data-id') });
+    }
+    else if (act === 'set-ev-type') {
+      setEvType(actEl.getAttribute('data-type') === 'study');
+    }
+    else if (act === 'set-plan-mode') {
+      setPlanMode(actEl.getAttribute('data-mode'));
+    }
+    else if (act === 'pick-color') {
+      evColor = actEl.getAttribute('data-color');
+      renderColorSwatches();
+    }
+    else if (act === 'delete-event') {
+      var id = document.getElementById('ev-id').value;
+      state.events = state.events.filter(function(x) { return x.id !== id; });
+      saveState(); closeModal('event-modal'); renderAll();
+      toast('Termin gelöscht');
+    }
+    else if (act === 'delete-series') {
+      var sid = document.getElementById('ev-id').value;
+      var ev = state.events.find(function(x) { return x.id === sid; });
+      if (ev && ev.seriesId) {
+        state.events = state.events.filter(function(x) { return x.seriesId !== ev.seriesId; });
+        saveState(); closeModal('event-modal'); renderAll();
+        toast('Ganze Terminserie gelöscht');
+      }
+    }
+    else if (act === 'todo-day-prev') { state.selectedDate = addDays(state.selectedDate, -1); renderAll(); }
+    else if (act === 'todo-day-next') { state.selectedDate = addDays(state.selectedDate, 1); renderAll(); }
+    else if (act === 'use-free-slot') {
+      closeModal('todo-modal');
+      openEventModal({ date: state.selectedDate, start: actEl.getAttribute('data-start'), end: actEl.getAttribute('data-end') });
+    }
+    else if (act === 'pin-todo') {
+      var pt = state.todos.find(function(t) { return t.id === actEl.getAttribute('data-id'); });
+      if (pt) { pt.pinned = !pt.pinned; saveState(); renderAll(); }
+    }
+    else if (act === 'imp-todo') {
+      var it = state.todos.find(function(t) { return t.id === actEl.getAttribute('data-id'); });
+      if (it) { it.important = !it.important; saveState(); renderAll(); }
+    }
+    else if (act === 'del-todo') {
+      var dtId = actEl.getAttribute('data-id');
+      state.todos = state.todos.filter(function(t) { return t.id !== dtId; });
+      saveState(); renderAll();
+    }
+    else if (act === 'plan-todo') {
+      var pl = state.todos.find(function(t) { return t.id === actEl.getAttribute('data-id'); });
+      if (pl) { closeModal('todo-modal'); openEventModal({ date: pl.date, title: pl.text, start: '14:00', end: '15:30' }); }
+    }
+    else if (act === 'timer-toggle') {
+      var sb = document.getElementById('timer-start-btn');
+      var sv = document.getElementById('timer-save-btn');
+      if (timerInterval) {
+        clearInterval(timerInterval); timerInterval = null;
+        sb.textContent = '▶ Weiter';
+      } else {
+        sb.textContent = '⏸ Pause';
+        timerInterval = setInterval(function() {
+          timerSec++;
+          var h = Math.floor(timerSec / 3600);
+          var m = Math.floor((timerSec % 3600) / 60);
+          var s = timerSec % 60;
+          document.getElementById('timer-display').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+          sv.disabled = timerSec < 60;
+        }, 1000);
+      }
+    }
+    else if (act === 'timer-save') {
+      var mins = Math.max(15, Math.round(timerSec / 60));
+      var nowM = getNowMinutes();
+      var sM = Math.max(0, nowM - mins);
+      state.events.push({
+        id: uid('learn'),
+        semesterId: state.activeSemesterId,
+        title: 'Lerneinheit (Stoppuhr)',
+        date: state.selectedDate,
+        start: m2t(sM),
+        end: m2t(sM + mins),
+        color: 'emerald',
+        isStudy: true,
+        room: '',
+        note: 'Per Live-Timer erfasst'
+      });
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerSec = 0;
+      document.getElementById('timer-display').textContent = '00:00:00';
+      document.getElementById('timer-start-btn').textContent = '▶ Start';
+      document.getElementById('timer-save-btn').disabled = true;
+      saveState(); renderAll();
+      toast('Lernzeit gespeichert!');
+    }
+    else if (act === 'reload-pdf-plan') {
+      state.events = state.events.filter(function(ev) { return !ev.subjectId; });
+      state.events = state.events.concat(generatePdfScheduleEvents('sem-ws2627'));
+      saveState(); renderAll(); renderSubjectsModal();
+      toast('Stundenplan WS 2026/27 komplett neu geladen');
+    }
+    else if (act === 'test-notify') {
+      playBeep();
+      var stEl = document.getElementById('notify-status');
+      if ('Notification' in window) {
+        Notification.requestPermission().then(function(p) {
+          stEl.textContent = 'Status: ' + p;
+          if (p === 'granted') new Notification('PlanFlow 24h Erinnerung', { body: 'Bildschirm-Benachrichtigung funktioniert!' });
+        });
+      }
+      toast('Test-Erinnerung & Signalton ausgelöst');
+    }
+    else if (act === 'apply-sync-room') {
+      var code = (document.getElementById('sync-room-inp').value || '').trim();
+      if (code.length < 3) {
+        toast('Bitte mindestens 3 Zeichen für den Sync-Code eingeben');
+        return;
+      }
+      try { localStorage.setItem(ROOM_KEY, code); } catch (e) {}
+      if (fbUser) {
+        var uBox = document.getElementById('auth-user-box');
+        if (uBox) uBox.textContent = 'Aktiver Sync-Code: "' + code + '" – verbunden!';
+        attachFirestoreListener(fbUser);
+      }
+      toast('Sync-Code "' + code + '" verbunden!');
+    }
+    else if (act === 'copy-sync-room') {
+      var inp = document.getElementById('sync-room-inp');
+      if (inp) {
+        inp.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        toast('Sync-Code kopiert: ' + inp.value);
+      }
+    }
+    else if (act === 'auth-email-register') {
+      var emReg = (document.getElementById('auth-email').value || '').trim();
+      var pwReg = document.getElementById('auth-pass').value || '';
+      setAuthFeedback('');
+      if (!fbAuth) { setAuthFeedback('Cloud-Dienst im Browser nicht erreichbar – nutze oben den Sync-Code!'); return; }
+      if (!emReg || emReg.indexOf('@') === -1) { setAuthFeedback('Bitte eine gültige E-Mail-Adresse eingeben.'); return; }
+      if (pwReg.length < 6) { setAuthFeedback('Das Passwort muss mindestens 6 Zeichen lang sein.'); return; }
+      setAuthFeedback('Registriere Konto...', true);
+      createUserWithEmailAndPassword(fbAuth, emReg, pwReg).then(function() {
+        setAuthFeedback('Konto erfolgreich erstellt! Live-Sync ist aktiv.', true);
+        toast('Konto erstellt & verbunden');
+      }).catch(function(err) {
+        var code = err && err.code ? err.code : '';
+        if (code === 'auth/email-already-in-use') {
+          setAuthFeedback('Diese E-Mail existiert bereits – melde dich an...');
+          signInWithEmailAndPassword(fbAuth, emReg, pwReg).then(function() {
+            setAuthFeedback('Angemeldet! Live-Sync ist aktiv.', true);
+            toast('Erfolgreich angemeldet');
+          }).catch(function() {
+            setAuthFeedback('E-Mail bereits registriert, aber Passwort stimmt nicht.');
+          });
+        } else if (code === 'auth/operation-not-allowed') {
+          setAuthFeedback('E-Mail-Login ist im Projekt deaktiviert – nutze einfach oben den Sync-Code!');
+        } else {
+          setAuthFeedback('Registrierung nicht möglich (' + (code || 'Fehler') + '). Nutze oben den Sync-Code!');
+        }
+      });
+    }
+    else if (act === 'auth-email-login') {
+      var em = (document.getElementById('auth-email').value || '').trim();
+      var pw = document.getElementById('auth-pass').value || '';
+      setAuthFeedback('');
+      if (!fbAuth) { setAuthFeedback('Cloud-Dienst nicht erreichbar – nutze oben den Sync-Code!'); return; }
+      if (!em || pw.length < 6) { setAuthFeedback('Bitte E-Mail und Passwort (min. 6 Zeichen) eingeben.'); return; }
+      setAuthFeedback('Melde an...', true);
+      signInWithEmailAndPassword(fbAuth, em, pw).then(function() {
+        setAuthFeedback('Erfolgreich angemeldet! Live-Sync ist aktiv.', true);
+        toast('Erfolgreich angemeldet');
+      }).catch(function(err) {
+        var code = err && err.code ? err.code : '';
+        if (code === 'auth/operation-not-allowed') {
+          setAuthFeedback('E-Mail-Login ist deaktiviert – nutze oben den Sync-Code!');
+        } else {
+          setAuthFeedback('Anmeldung fehlgeschlagen (' + (code || 'Prüfe E-Mail/Passwort') + ').');
+        }
+      });
+    }
+    else if (act === 'auth-logout') {
+      if (!fbAuth) return;
+      signOut(fbAuth).then(function() {
+        return signInAnonymously(fbAuth);
+      }).then(function() {
+        toast('Abgemeldet');
+      }).catch(function() {});
+    }
+    else if (act === 'export-ics') {
+      var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PlanFlow 24h//DE'];
+      state.exams.forEach(function(ex) {
+        var d = ex.date.replace(/-/g, '');
+        lines.push('BEGIN:VEVENT', 'UID:' + ex.id + '@planflow', 'DTSTART:' + d + 'T090000', 'DTEND:' + d + 'T120000', 'SUMMARY:STEX: ' + ex.subject, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Prüfung in 15 Minuten', 'END:VALARM', 'END:VEVENT');
+      });
+      state.events.forEach(function(ev) {
+        var d = ev.date.replace(/-/g, '');
+        var s = ev.start.replace(':', '') + '00';
+        var en = ev.end.replace(':', '') + '00';
+        lines.push('BEGIN:VEVENT', 'UID:' + ev.id + '@planflow', 'DTSTART:' + d + 'T' + s, 'DTEND:' + d + 'T' + en, 'SUMMARY:' + ev.title, 'LOCATION:' + (ev.room || ''), 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung: ' + ev.title, 'END:VALARM', 'END:VEVENT');
+      });
+      lines.push('END:VCALENDAR');
+      downloadFile('planflow-kalender.ics', lines.join('\r\n'), 'text/calendar');
+      toast('Kalender (.ics mit 15-Min.-Alarm) heruntergeladen');
+    }
+    else if (act === 'export-json') {
+      downloadFile('planflow-backup.json', JSON.stringify(buildSerializableState(), null, 2), 'application/json');
+      toast('Backup gespeichert');
+    }
+  });
+
+  document.addEventListener('change', function(e) {
+    var t = e.target;
+    if (t.id === 'sem-select') {
+      state.activeSemesterId = t.value;
+      saveState(); renderAll();
+    } else if (t.id === 'todo-date') {
+      state.selectedDate = t.value || liveTodayISO;
+      state.viewStart = state.daySpan === 7 ? getMonday(state.selectedDate) : state.selectedDate;
+      renderAll();
+    } else if (t.id === 'wake-start-inp' || t.id === 'wake-end-inp') {
+      state.wakeStart = document.getElementById('wake-start-inp').value || '07:00';
+      state.wakeEnd = document.getElementById('wake-end-inp').value || '23:00';
+      saveState(); renderAll();
+    } else if (t.id === 'week-goal-inp') {
+      state.weekGoalHours = Math.max(1, Math.min(100, Number(t.value) || 20));
+      saveState(); renderTodoModal();
+    } else if (t.id === 'remind-enabled-chk') {
+      state.remindEnabled = !!t.checked;
+      saveState();
+      toast(state.remindEnabled ? '15-Minuten-Erinnerungen aktiviert' : 'Erinnerungen deaktiviert');
+    } else if (t.id === 'ev-range-start' || t.id === 'ev-range-end') {
+      updateRangeCount();
+    } else if (t.getAttribute('data-action') === 'toggle-todo') {
+      var td = state.todos.find(function(x) { return x.id === t.getAttribute('data-id'); });
+      if (td) { td.completed = t.checked; saveState(); renderAll(); }
+    } else if (t.getAttribute('data-action') === 'toggle-subj') {
+      var sb = state.subjects.find(function(x) { return x.id === t.getAttribute('data-id'); });
+      if (sb) { sb.enabled = t.checked; saveState(); renderAll(); renderSubjectsModal(); }
+    } else if (t.id === 'import-json-inp' && t.files && t.files[0]) {
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          var d = JSON.parse(ev.target.result);
+          if (d && Array.isArray(d.events)) {
+            state.semesters = d.semesters || state.semesters;
+            state.activeSemesterId = d.activeSemesterId || state.activeSemesterId;
+            state.subjects = d.subjects || state.subjects;
+            state.events = d.events;
+            state.exams = d.exams || state.exams;
+            state.todos = d.todos || state.todos;
+            saveState(); renderAll();
+            toast('Backup erfolgreich geladen');
+          }
+        } catch (err) { toast('Ungültige Backup-Datei'); }
+      };
+      reader.readAsText(t.files[0]);
+    }
+  });
+
+  /* Formulare */
+  document.getElementById('event-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var id = document.getElementById('ev-id').value;
+    var title = document.getElementById('ev-title').value.trim();
+    var start = document.getElementById('ev-start').value;
+    var end = document.getElementById('ev-end').value;
+    var room = document.getElementById('ev-room').value.trim();
+    var note = document.getElementById('ev-note').value.trim();
+    if (!title || t2m(end) <= t2m(start)) {
+      toast('Bitte Titel und gültige Uhrzeit eingeben.');
+      return;
+    }
+
+    if (id) {
+      var ex = state.events.find(function(x) { return x.id === id; });
+      if (ex) {
+        ex.title = title;
+        ex.start = start;
+        ex.end = end;
+        ex.date = document.getElementById('ev-date').value || ex.date;
+        ex.room = room;
+        ex.note = note;
+        ex.isStudy = evIsStudy;
+        if (!ex.subjectId) ex.color = evColor;
+      }
+      if (planMode === 'range') {
+        var rs = document.getElementById('ev-range-start').value;
+        var re = document.getElementById('ev-range-end').value;
+        var sid = uid('ser');
+        var cur = rs;
+        while (cur <= re) {
+          if (cur !== ex.date) {
+            state.events.push({ id: uid('ev'), seriesId: sid, semesterId: state.activeSemesterId, title: title, date: cur, start: start, end: end, color: evColor, isStudy: evIsStudy, room: room, note: note });
+          }
+          cur = addDays(cur, 1);
+        }
+      }
+    } else {
+      var targetDates = [];
+      if (planMode === 'single') {
+        targetDates.push(document.getElementById('ev-date').value || state.selectedDate);
+      } else if (planMode === 'range') {
+        var s1 = document.getElementById('ev-range-start').value;
+        var e1 = document.getElementById('ev-range-end').value;
+        var c1 = s1;
+        while (c1 <= e1 && targetDates.length < 90) {
+          targetDates.push(c1);
+          c1 = addDays(c1, 1);
+        }
+      } else if (planMode === 'weekdays') {
+        var s2 = document.getElementById('ev-wd-start').value;
+        var e2 = document.getElementById('ev-wd-end').value;
+        var wds = [];
+        document.querySelectorAll('#wd-checks input:checked').forEach(function(cb) { wds.push(Number(cb.value)); });
+        var c2 = s2;
+        while (c2 <= e2 && targetDates.length < 120) {
+          if (wds.indexOf(parseISO(c2).getDay()) !== -1) targetDates.push(c2);
+          c2 = addDays(c2, 1);
+        }
+      }
+      var seriesId = targetDates.length > 1 ? uid('ser') : undefined;
+      targetDates.forEach(function(dt) {
+        state.events.push({
+          id: uid('ev'),
+          seriesId: seriesId,
+          semesterId: state.activeSemesterId,
+          title: title,
+          date: dt,
+          start: start,
+          end: end,
+          color: evColor,
+          isStudy: evIsStudy,
+          room: room,
+          note: note
+        });
+      });
+      toast(targetDates.length + ' Termin(e) eingetragen');
+    }
+
+    saveState(); closeModal('event-modal'); renderAll();
+  });
+
+  document.getElementById('todo-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var txt = document.getElementById('todo-text').value.trim();
+    if (!txt) return;
+    var imp = document.getElementById('todo-imp-chk').checked;
+    var pin = document.getElementById('todo-pin-chk').checked;
+    var days = Number(document.getElementById('todo-days-sel').value) || 1;
+    for (var i = 0; i < days; i++) {
+      state.todos.push({
+        id: uid('td'),
+        date: addDays(state.selectedDate, i),
+        text: txt,
+        important: imp,
+        pinned: pin,
+        completed: false
+      });
+    }
+    document.getElementById('todo-text').value = '';
+    saveState(); renderAll();
+    toast(days > 1 ? ('To-Do für ' + days + ' Tage eingetragen') : 'To-Do hinzugefügt');
+  });
+
+  document.getElementById('new-sem-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('new-sem-name').value.trim();
+    var start = document.getElementById('new-sem-start').value;
+    var end = document.getElementById('new-sem-end').value;
+    if (!name) return;
+    var id = uid('sem');
+    state.semesters.push({ id: id, name: name, start: start, end: end });
+    state.activeSemesterId = id;
+    document.getElementById('new-sem-name').value = '';
+    saveState(); renderAll(); renderSubjectsModal();
+    toast('Semester "' + name + '" erstellt');
+  });
+
+  document.getElementById('new-subj-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('new-subj-name').value.trim();
+    var prof = document.getElementById('new-subj-prof').value.trim();
+    var room = document.getElementById('new-subj-room').value.trim();
+    var wd = Number(document.getElementById('new-subj-wd').value);
+    var start = document.getElementById('new-subj-start').value;
+    var end = document.getElementById('new-subj-end').value;
+    var sem = state.semesters.find(function(s) { return s.id === state.activeSemesterId; });
+    if (!name || !sem) return;
+    var subjId = uid('subj');
+    state.subjects.push({ id: subjId, semesterId: sem.id, name: name, prof: prof, room: room, enabled: true });
+    var cur = sem.start;
+    while (cur <= sem.end) {
+      if (parseISO(cur).getDay() === wd) {
+        state.events.push({
+          id: uid('uni'),
+          semesterId: sem.id,
+          subjectId: subjId,
+          title: name,
+          date: cur,
+          start: start,
+          end: end,
+          color: 'blue-uni',
+          isStudy: false,
+          room: room,
+          note: prof
+        });
+      }
+      cur = addDays(cur, 1);
+    }
+    document.getElementById('new-subj-name').value = '';
+    saveState(); renderAll(); renderSubjectsModal();
+    toast('Fach in Dunkelblau zum Stundenplan hinzugefügt');
+  });
+
+  document.getElementById('exam-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('ex-name').value.trim();
+    var date = document.getElementById('ex-date').value;
+    var time = document.getElementById('ex-time').value;
+    var room = document.getElementById('ex-room').value.trim();
+    if (!name || !date) return;
+    state.exams.push({ id: uid('ex'), subject: name, date: date, start: time, end: m2t(t2m(time) + 180), room: room });
+    state.events.push({
+      id: uid('ev-ex'),
+      semesterId: state.activeSemesterId,
+      title: 'PRÜFUNG: ' + name,
+      date: date,
+      start: time,
+      end: m2t(t2m(time) + 180),
+      color: 'rose',
+      isStudy: false,
+      room: room,
+      note: 'Prüfungstermin'
+    });
+    saveState(); closeModal('exam-modal'); renderAll();
+    toast('Prüfung hinzugefügt');
+  });
+
+  function downloadFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function renderAll() {
+    updateLiveHeaderInfo();
+    renderSemesters();
+    renderStexBar();
+    var st = calcDayStats(state.selectedDate);
+    var wk = calcWeekStudyStats(state.selectedDate);
+    document.getElementById('hdr-study-pill').textContent = (state.selectedDate === liveTodayISO ? 'Heute: ' : 'Tag: ') + fmtDur(st.studyMins);
+    document.getElementById('hdr-week-pill').textContent = 'Woche: ' + fmtDur(wk.totalMins);
+    var openCnt = state.todos.filter(function(t) { return t.date === state.selectedDate && !t.completed; }).length;
+    document.getElementById('hdr-todo-pill').textContent = String(openCnt);
+    renderCalendar();
+    renderTodoModal();
+  }
+
+  function init() {
+    loadState();
+    renderAll();
+    initFirebaseSync();
+    checkUpcomingReminders();
+    var sc = document.getElementById('cal-scroll');
+    if (sc) {
+      var targetHour = Math.max(0, (getNowMinutes() / 60) - 1.5);
+      sc.scrollTop = Math.round(targetHour * HOUR_PX);
+    }
+    setInterval(function() {
+      updateLiveHeaderInfo();
+      checkUpcomingReminders();
+    }, 15000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
